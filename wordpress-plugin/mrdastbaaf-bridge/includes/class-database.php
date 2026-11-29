@@ -211,8 +211,75 @@ class MrDastbaaf_Database {
         ) $charset_collate;";
         dbDelta($sql_otp);
 
+        // v1.7.25: ایندکس یکتای zibal_track_id — بعد از dbDelta، چون باید
+        // خودمان کنترل کنیم (اگر دادهٔ تکراری باشد ALTER نباید سایت را بشکند).
+        self::ensure_unique_zibal_track();
+
         // درج پلن‌های پیش‌فرض در صورت خالی بودن جدول
         self::seed_initial_plans();
+    }
+
+    /**
+     * v1.7.25 — zibal_track_id یکتا.
+     *
+     * چرا: مسیر verify سفارش را با `WHERE zibal_track_id = %s` پیدا می‌کند.
+     * ادعای اتمیک وضعیت، دو بار اعمال‌شدن روی «یک» سفارش را می‌بندد، ولی اگر
+     * همان trackId روی دو سفارش بنشیند (باگ، مهاجرت دستی، یا بازگردانی بکاپ)
+     * آن lookup یک ردیف دلخواه برمی‌دارد و سفارش دیگر هرگز تایید نمی‌شود.
+     * ایندکس یکتا این حالت را در سطح داده غیرممکن می‌کند.
+     *
+     * چرا ALTER دستی و نه UNIQUE در CREATE TABLE: dbDelta روی نصب موجود خودش
+     * ALTER می‌زند و اگر دادهٔ تکراری وجود داشته باشد آن ALTER شکست می‌خورد
+     * (بی‌صدا در حالت عادی، با هشدار در WP_DEBUG) — یعنی سایت با یک ایندکس
+     * نیمه‌کاره و نسخهٔ اسکیمای بامپ‌شده رها می‌شد. اینجا اول تکراری‌ها را
+     * می‌شماریم؛ اگر بودند فقط لاگ می‌کنیم و دست نمی‌زنیم.
+     *
+     * idempotent است: روی نصب سالم فقط دو کوئری سبک SHOW INDEX می‌زند.
+     *
+     * @return bool true = ایندکس یکتا برقرار است (یا از قبل بود)
+     */
+    public static function ensure_unique_zibal_track() {
+        global $wpdb;
+        $table = $wpdb->prefix . 'mrdastbaaf_orders';
+
+        $exists = $wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $table));
+        if ($exists !== $table) {
+            return false;
+        }
+
+        // آیا از قبل یکتا است؟ (Non_unique = 0 یعنی یکتا)
+        $index = $wpdb->get_row("SHOW INDEX FROM $table WHERE Key_name = 'zibal_track_id'");
+        if ($index && 0 === (int) $index->Non_unique) {
+            return true;
+        }
+
+        // تکراری‌ها ALTER را می‌شکنند — قبل از دست‌زدن بررسی کن
+        $duplicate = $wpdb->get_var(
+            "SELECT zibal_track_id FROM $table
+             WHERE zibal_track_id IS NOT NULL AND zibal_track_id <> ''
+             GROUP BY zibal_track_id HAVING COUNT(*) > 1 LIMIT 1"
+        );
+        if (null !== $duplicate && '' !== (string) $duplicate) {
+            error_log(
+                'MrDastbaaf: unique index on zibal_track_id skipped — duplicate value "' .
+                (string) $duplicate . '" exists in ' . $table
+            );
+            return false;
+        }
+
+        // رشتهٔ خالی یعنی «هنوز درگاه نداد» — با NULL یکی می‌شود تا با هم تصادم نکنند
+        $wpdb->query("UPDATE $table SET zibal_track_id = NULL WHERE zibal_track_id = ''");
+
+        $sql = $index
+            ? "ALTER TABLE $table DROP INDEX zibal_track_id, ADD UNIQUE KEY zibal_track_id (zibal_track_id)"
+            : "ALTER TABLE $table ADD UNIQUE KEY zibal_track_id (zibal_track_id)";
+
+        if (false === $wpdb->query($sql)) {
+            error_log('MrDastbaaf: adding unique index on zibal_track_id failed — ' . $wpdb->last_error);
+            return false;
+        }
+
+        return true;
     }
 
     /**

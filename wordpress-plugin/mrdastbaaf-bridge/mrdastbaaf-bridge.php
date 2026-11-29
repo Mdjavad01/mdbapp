@@ -3,7 +3,7 @@
  * Plugin Name: Mr. Dastbaaf PWA Bridge (پل ارتباطی مستر دستباف)
  * Plugin URI: https://mrdastbaaf.com
  * Description: افزونه اختصاصی ایجاد اندپوینت‌های REST API ایمن برای ارتباط وب‌اپلیکیشن PWA مستر دستباف با وردپرس، اوتینو، نیاس کورس و درگاه زیبال.
- * Version: 1.7.24
+ * Version: 1.7.25
  * Author: تیم فنی مستر دستباف
  * Author URI: https://mrdastbaaf.com
  * Text Domain: mrdastbaaf-bridge
@@ -16,7 +16,7 @@ if (!defined('ABSPATH')) {
     exit; // Exit if accessed directly
 }
 
-define('MRDASTBAAF_BRIDGE_VERSION', '1.7.24');
+define('MRDASTBAAF_BRIDGE_VERSION', '1.7.25');
 
 /**
  * v1.2.0: نسخهٔ افزونه و ثابت بالا باید همیشه همگام باشند (باگ قبلی همگام‌نبودن تکرار نشود).
@@ -130,7 +130,7 @@ define('MRDASTBAAF_BRIDGE_VERSION', '1.7.24');
  *   (courses: منبع billing_phone حساب هم اضافه شد) و woo-bridge (resolve کاربر
  *   سفارش) به‌کار رفت؛ فال‌بک LIKE روی هستهٔ ۱۰ رقمی فرم‌های «کثیف» را می‌پوشاند.
  */
-define('MRDASTBAAF_DB_VERSION', '1.6.0');
+define('MRDASTBAAF_DB_VERSION', '1.7.0');
 define('MRDASTBAAF_BRIDGE_PATH', plugin_dir_path(__FILE__));
 define('MRDASTBAAF_BRIDGE_URL', plugin_dir_url(__FILE__));
 define('MRDASTBAAF_API_NAMESPACE', 'mrdastbaaf/v1');
@@ -522,6 +522,12 @@ class MrDastbaaf_Bridge_Plugin {
             header('X-LiteSpeed-Cache-Control: no-cache');
             header('Expires: Wed, 11 Jan 1984 05:00:00 GMT');
             header('Pragma: no-cache');
+            // v1.7.25: این نما همان صفحهٔ سایت است، ولی در حالت پوستهٔ خالی
+            // (بدون هدر/فوتر/لینک داخلی) — یک URL دوم برای همان محتوا که اگر
+            // ایندکس شود، محتوای تکراری و رقابت با صفحهٔ اصلی ووکامرس می‌سازد.
+            // قالب مینیمال هم متای robots را در <head> دارد؛ این سربرگ هر دو
+            // مسیر (المنتور و قالب افزونه) را پوشش می‌دهد.
+            header('X-Robots-Tag: noindex, nofollow');
         }
 
         // قالب Canvas المنتور ( fidelity کامل المنتور ) یا قالب مینیمال افزونه

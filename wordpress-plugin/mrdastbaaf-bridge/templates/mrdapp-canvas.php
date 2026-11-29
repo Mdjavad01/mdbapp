@@ -25,6 +25,8 @@ if (!defined('ABSPATH')) {
 <head>
     <meta charset="<?php bloginfo('charset'); ?>" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <?php // v1.7.25: این یک نما از همان صفحه است (بدون هدر/فوتر) — نباید ایندکس شود. ?>
+    <meta name="robots" content="noindex, nofollow" />
     <?php wp_head(); ?>
 </head>
 <body <?php body_class('mrdapp-canvas'); ?>>
