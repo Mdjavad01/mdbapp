@@ -7,6 +7,7 @@ import com.mrdastbaaf.mdbapp.core.network.ConnectivityObserver
 import com.mrdastbaaf.mdbapp.core.ui.state.UiState
 import com.mrdastbaaf.mdbapp.features.appcontent.domain.model.AppPage
 import com.mrdastbaaf.mdbapp.features.appcontent.domain.model.Hero
+import com.mrdastbaaf.mdbapp.features.appcontent.domain.model.Instructor
 import com.mrdastbaaf.mdbapp.features.appcontent.domain.repository.AppContentRepository
 import com.mrdastbaaf.mdbapp.features.catalogue.domain.model.Course
 import com.mrdastbaaf.mdbapp.features.catalogue.domain.repository.CatalogueRepository
@@ -26,6 +27,8 @@ data class HomeUiState(
     val featuredSubtitle: String?,
     val featured: List<Course>,
     val pages: List<AppPage>,
+    /** v1.7.5 — the panel's instructor card, when it names one. */
+    val instructor: Instructor? = null,
 )
 
 /**
@@ -93,6 +96,7 @@ class HomeViewModel @Inject constructor(
                     featuredSubtitle = config.featuredSubtitle,
                     featured = featured,
                     pages = pages,
+                    instructor = config.instructor,
                 ),
             )
         }
