@@ -50,6 +50,15 @@ data class HomeConfig(
      * theme then keeps the anchors compiled into [com.mrdastbaaf.mdbapp.core.ui.theme.BrandPalette].
      */
     val theme: AppTheme? = null,
+    /** v1.7.5 — the instructor card, when the panel names one. */
+    val instructor: Instructor? = null,
+)
+
+/** The teacher as the panel describes them; [photoUrl] may be absent. */
+data class Instructor(
+    val name: String,
+    val photoUrl: String?,
+    val bio: String,
 )
 
 /** The panel's four brand anchors, unparsed. `null` per field = "use the default". */

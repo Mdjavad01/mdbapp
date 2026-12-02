@@ -65,6 +65,7 @@ import com.mrdastbaaf.mdbapp.core.ui.theme.Spacing
 import com.mrdastbaaf.mdbapp.core.util.PersianFormat
 import com.mrdastbaaf.mdbapp.features.appcontent.domain.model.AppPage
 import com.mrdastbaaf.mdbapp.features.appcontent.domain.model.Hero
+import com.mrdastbaaf.mdbapp.features.appcontent.domain.model.Instructor
 import com.mrdastbaaf.mdbapp.features.catalogue.domain.model.Course
 
 /**
@@ -159,6 +160,16 @@ fun HomeScreen(
                     }
                 }
 
+                // v1.7.5: the instructor card the web has had since 1.5.7 —
+                // the last piece of the panel's home page the app was missing.
+                home.instructor?.let { instructor ->
+                    item(key = "instructor") {
+                        Reveal(entered, index = 2) {
+                            InstructorCard(instructor)
+                        }
+                    }
+                }
+
                 if (home.pages.isNotEmpty()) {
                     item(key = "pages-title") {
                         Reveal(entered, index = 2) {
@@ -173,6 +184,75 @@ fun HomeScreen(
                             PagesCard(pages = home.pages, onOpenPage = onOpenPage)
                         }
                     }
+                }
+            }
+        }
+    }
+}
+
+/**
+ * The teacher, as the panel describes them.
+ *
+ * Photo is optional on purpose: the panel may only have a name, and an empty
+ * grey circle reads as a broken image — the initial letter is the honest
+ * fallback.
+ */
+@Composable
+private fun InstructorCard(instructor: Instructor) {
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = Spacing.md),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+        ),
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(Spacing.md),
+            horizontalArrangement = Arrangement.spacedBy(Spacing.md),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            val photo = instructor.photoUrl
+            if (!photo.isNullOrBlank()) {
+                AsyncImage(
+                    model = photo,
+                    contentDescription = null,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier
+                        .size(56.dp)
+                        .clip(CircleShape),
+                )
+            } else {
+                Box(
+                    modifier = Modifier
+                        .size(56.dp)
+                        .clip(CircleShape)
+                        .background(MaterialTheme.colorScheme.primary),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        text = instructor.name.take(1),
+                        style = MaterialTheme.typography.titleLarge,
+                        color = MaterialTheme.colorScheme.onPrimary,
+                    )
+                }
+            }
+
+            Column(verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
+                Text(
+                    text = instructor.name,
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                )
+                if (instructor.bio.isNotEmpty()) {
+                    Text(
+                        text = instructor.bio,
+                        style = MaterialTheme.typography.bodySmall,
+                        maxLines = 3,
+                        overflow = TextOverflow.Ellipsis,
+                    )
                 }
             }
         }

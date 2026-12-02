@@ -152,6 +152,44 @@ class AppContentRepositoryImplTest {
     }
 
     @Test
+    fun `maps the instructor card and strips its html`() = runTest {
+        server.enqueue(
+            jsonResponse(
+                200,
+                """
+                {
+                  "hero": { "headline": "هنر دست" },
+                  "instructor": {
+                    "name": "استاد <b>خاموشیان</b>",
+                    "photoUrl": " https://cdn.example/teacher.jpg ",
+                    "bio": "۳۵ سال استادکار"
+                  },
+                  "featuredCourseIds": []
+                }
+                """.trimIndent(),
+            ),
+        )
+
+        val instructor = repository.home().getOrThrow().instructor
+
+        assertEquals("استاد خاموشیان", instructor?.name)
+        assertEquals("https://cdn.example/teacher.jpg", instructor?.photoUrl)
+        assertEquals("۳۵ سال استادکار", instructor?.bio)
+    }
+
+    @Test
+    fun `an instructor without a name is dropped, not rendered empty`() = runTest {
+        server.enqueue(
+            jsonResponse(
+                200,
+                """{ "hero": { "headline": "x" }, "instructor": { "name": "   " }, "featuredCourseIds": [] }""",
+            ),
+        )
+
+        assertNull(repository.home().getOrThrow().instructor)
+    }
+
+    @Test
     fun `reads the panel palette and keeps blanks as null`() = runTest {
         server.enqueue(
             jsonResponse(

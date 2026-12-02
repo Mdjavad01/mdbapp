@@ -11,6 +11,7 @@ import com.mrdastbaaf.mdbapp.features.appcontent.domain.model.AppPage
 import com.mrdastbaaf.mdbapp.features.appcontent.domain.model.AppPageContent
 import com.mrdastbaaf.mdbapp.features.appcontent.domain.model.AppTheme
 import com.mrdastbaaf.mdbapp.features.appcontent.domain.model.Hero
+import com.mrdastbaaf.mdbapp.features.appcontent.domain.model.Instructor
 import com.mrdastbaaf.mdbapp.features.appcontent.domain.model.HeroStat
 import com.mrdastbaaf.mdbapp.features.appcontent.domain.model.HomeConfig
 import com.mrdastbaaf.mdbapp.features.appcontent.domain.repository.AppContentRepository
@@ -138,6 +139,20 @@ class AppContentRepositoryImpl @Inject constructor(
                 )
             },
             shopEnabled = physical?.enabled != false,
+            // v1.7.5: instructor card — dropped entirely when the panel has no
+            // name, because a card with an empty title is worse than no card.
+            instructor = instructor?.let { dto ->
+                val name = HtmlText.strip(dto.name)
+                if (name.isEmpty()) {
+                    null
+                } else {
+                    Instructor(
+                        name = name,
+                        photoUrl = dto.photoUrl?.trim()?.takeIf { it.isNotEmpty() },
+                        bio = HtmlText.strip(dto.bio),
+                    )
+                }
+            },
             theme = theme?.let { themeDto ->
                 AppTheme(
                     primary = themeDto.primary?.trim()?.takeIf { it.isNotEmpty() },

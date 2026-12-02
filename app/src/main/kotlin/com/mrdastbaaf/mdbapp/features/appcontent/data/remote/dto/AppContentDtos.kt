@@ -16,6 +16,23 @@ data class AppUiDto(
      * app falls back to its compiled anchors.
      */
     val theme: AppThemeDto? = null,
+
+    /**
+     * v1.7.5 — the site-wide instructor the panel sets.
+     *
+     * The web has shown this card since 1.5.7; the app never read the field, so
+     * the one piece of the panel's home page that the app lacked was the
+     * teacher's name, photo and bio.
+     */
+    val instructor: InstructorDto? = null,
+)
+
+/** `photoUrl` is camelCase because the bridge builds this object by hand. */
+@Serializable
+data class InstructorDto(
+    val name: String? = null,
+    val photoUrl: String? = null,
+    val bio: String? = null,
 )
 
 /**
