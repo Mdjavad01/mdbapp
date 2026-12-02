@@ -7,6 +7,7 @@ import com.mrdastbaaf.mdbapp.core.error.Failure
 import com.mrdastbaaf.mdbapp.core.util.queryParams
 import com.mrdastbaaf.mdbapp.core.network.ConnectivityObserver
 import com.mrdastbaaf.mdbapp.core.ui.state.UiState
+import com.mrdastbaaf.mdbapp.core.ui.state.dataOrNull
 import com.mrdastbaaf.mdbapp.features.catalogue.domain.model.CourseDetail
 import com.mrdastbaaf.mdbapp.features.catalogue.domain.repository.CatalogueRepository
 import com.mrdastbaaf.mdbapp.features.shop.domain.model.CheckoutSession
