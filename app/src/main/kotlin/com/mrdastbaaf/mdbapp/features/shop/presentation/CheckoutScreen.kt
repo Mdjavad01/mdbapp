@@ -256,7 +256,7 @@ private fun OrderSummary(summary: CheckoutSummary) {
  * Zibal and is never inspected.
  */
 @Composable
-private fun PaymentOverlay(
+internal fun PaymentOverlay(
     url: String,
     onCallback: (String) -> Unit,
     onClose: () -> Unit,
@@ -335,7 +335,7 @@ private fun PaymentOverlay(
 }
 
 @Composable
-private fun VerifyingOverlay() {
+internal fun VerifyingOverlay() {
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -359,7 +359,7 @@ private fun VerifyingOverlay() {
 }
 
 @Composable
-private fun OutcomeDialog(outcome: PaymentOutcome, onDismiss: () -> Unit) {
+internal fun OutcomeDialog(outcome: PaymentOutcome, onDismiss: () -> Unit) {
     val success = outcome is PaymentOutcome.Success
     val message = when (outcome) {
         is PaymentOutcome.Success -> outcome.message ?: stringResource(R.string.checkout_success)

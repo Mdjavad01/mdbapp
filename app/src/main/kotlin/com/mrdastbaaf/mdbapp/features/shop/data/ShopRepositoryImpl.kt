@@ -4,6 +4,7 @@ import com.mrdastbaaf.mdbapp.core.error.Failure
 import com.mrdastbaaf.mdbapp.core.network.MdbApi
 import com.mrdastbaaf.mdbapp.core.network.safeApiCall
 import com.mrdastbaaf.mdbapp.core.util.HtmlText
+import com.mrdastbaaf.mdbapp.features.shop.data.remote.dto.CourseOrderRequestDto
 import com.mrdastbaaf.mdbapp.features.shop.data.remote.dto.PlanOrderRequestDto
 import com.mrdastbaaf.mdbapp.features.shop.data.remote.dto.ShopOrderRequestDto
 import com.mrdastbaaf.mdbapp.features.shop.data.remote.dto.ShopOrderResponseDto
@@ -144,6 +145,10 @@ class ShopRepositoryImpl @Inject constructor(
 
     override suspend fun createPlanOrder(planId: String): Result<CheckoutSession> =
         safeApiCall(json) { api.initiatePlanOrder(PlanOrderRequestDto(planId = planId)) }
+            .mapCatching { it.toSession() }
+
+    override suspend fun createCourseOrder(productId: Int): Result<CheckoutSession> =
+        safeApiCall(json) { api.initiateCourseOrder(CourseOrderRequestDto(productId = productId)) }
             .mapCatching { it.toSession() }
 
     override suspend fun verifyPayment(

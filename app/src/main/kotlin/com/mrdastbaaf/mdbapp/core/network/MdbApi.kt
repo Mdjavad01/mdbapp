@@ -22,6 +22,7 @@ import com.mrdastbaaf.mdbapp.features.player.data.remote.dto.PlaybackDto
 import com.mrdastbaaf.mdbapp.features.player.data.remote.dto.PlaybackRequestDto
 import com.mrdastbaaf.mdbapp.features.player.data.remote.dto.PlaybackTicketDto
 import com.mrdastbaaf.mdbapp.features.shop.data.remote.dto.PlanOrderRequestDto
+import com.mrdastbaaf.mdbapp.features.shop.data.remote.dto.CourseOrderRequestDto
 import com.mrdastbaaf.mdbapp.features.shop.data.remote.dto.ShopOrderRequestDto
 import com.mrdastbaaf.mdbapp.features.shop.data.remote.dto.ShopOrderResponseDto
 import com.mrdastbaaf.mdbapp.features.shop.data.remote.dto.ShopCatalogPageDto
@@ -196,6 +197,16 @@ interface MdbApi {
     /** Same endpoint, subscription branch: `plan_id` instead of `product_id`. */
     @POST(ApiPaths.PAYMENT_INITIATE)
     suspend fun initiatePlanOrder(@Body body: PlanOrderRequestDto): ShopOrderResponseDto
+
+    /**
+     * v1.7.5 — course branch: `product_id` and **no** `kind`.
+     *
+     * The bridge treats a product id without `kind = "shop"` as a course
+     * (v1.5.0), so this is deliberately a separate body type rather than a
+     * parameter on [initiateShopOrder].
+     */
+    @POST(ApiPaths.PAYMENT_INITIATE)
+    suspend fun initiateCourseOrder(@Body body: CourseOrderRequestDto): ShopOrderResponseDto
 
     /** Settles the order using the `cb_token` from the gateway redirect. */
     @POST(ApiPaths.PAYMENT_VERIFY)

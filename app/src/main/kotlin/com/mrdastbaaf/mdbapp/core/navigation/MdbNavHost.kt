@@ -125,6 +125,7 @@ fun MdbNavHost(
             val viewModel: CourseDetailViewModel = hiltViewModel()
             val state by viewModel.state.collectAsStateWithLifecycle()
             val isOffline by viewModel.isOffline.collectAsStateWithLifecycle()
+            val purchase by viewModel.purchase.collectAsStateWithLifecycle()
 
             CourseDetailScreen(
                 state = state,
@@ -135,6 +136,11 @@ fun MdbNavHost(
                     navController.navigate(Routes.player(lessonId))
                 },
                 onOpenPlans = { navController.navigate(Routes.PLANS) },
+                purchase = purchase,
+                onBuyCourse = viewModel::buyCourse,
+                onPaymentCallback = viewModel::onPaymentCallback,
+                onCancelPayment = viewModel::cancelPayment,
+                onDismissPurchaseOutcome = viewModel::dismissPurchaseOutcome,
             )
         }
 

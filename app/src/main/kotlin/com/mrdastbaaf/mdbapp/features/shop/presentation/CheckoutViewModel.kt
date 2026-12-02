@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.mrdastbaaf.mdbapp.R
 import com.mrdastbaaf.mdbapp.core.error.Failure
+import com.mrdastbaaf.mdbapp.core.util.queryParams
 import com.mrdastbaaf.mdbapp.core.ui.state.UiMessage
 import com.mrdastbaaf.mdbapp.core.util.PersianFormat
 import com.mrdastbaaf.mdbapp.features.account.domain.repository.AccountRepository
@@ -17,7 +18,6 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import java.net.URLDecoder
 import javax.inject.Inject
 
 /** What the gateway told us, after the app has confirmed it with the server. */
@@ -228,28 +228,6 @@ class CheckoutViewModel @Inject constructor(
 
         else -> null
     }
-
-    /**
-     * The callback URL is `…#/payment/callback?orderId=…&cb_token=…&trackId=…`,
-     * so the parameters live after the fragment and `Uri.getQueryParameter`
-     * cannot see them. Parsing the substring by hand is the reliable option.
-     */
-    private fun queryParams(url: String): Map<String, String> =
-        url.substringAfter('?', "")
-            .split('&')
-            .mapNotNull { part ->
-                val separator = part.indexOf('=')
-                if (separator <= 0) {
-                    null
-                } else {
-                    val key = part.substring(0, separator)
-                    val value = runCatching {
-                        URLDecoder.decode(part.substring(separator + 1), "UTF-8")
-                    }.getOrDefault(part.substring(separator + 1))
-                    key to value
-                }
-            }
-            .toMap()
 
     companion object {
         const val ARG_PRODUCT_ID = "productId"

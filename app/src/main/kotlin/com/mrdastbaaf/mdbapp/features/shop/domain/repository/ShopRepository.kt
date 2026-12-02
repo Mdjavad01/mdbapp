@@ -46,6 +46,16 @@ interface ShopRepository {
      */
     suspend fun createPlanOrder(planId: String): Result<CheckoutSession>
 
+    /**
+     * v1.7.5 — the third branch of the same handshake: one course, paid once.
+     *
+     * A course is a WooCommerce product, so the app sends its `product_id` and
+     * the bridge records a course order; the web has had this since 1.4.0 and
+     * the app only offered a subscription, which left a user who wanted one
+     * course with no way to buy it.
+     */
+    suspend fun createCourseOrder(productId: Int): Result<CheckoutSession>
+
     /** Confirms the payment with the token from the gateway redirect. */
     suspend fun verifyPayment(trackId: Long, success: Boolean, cbToken: String): Result<String?>
 }

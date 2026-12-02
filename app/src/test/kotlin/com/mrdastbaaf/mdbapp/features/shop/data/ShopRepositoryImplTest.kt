@@ -209,6 +209,33 @@ class ShopRepositoryImplTest {
     }
 
     @Test
+    fun `a course order sends only product_id — no kind, no shipping`() = runTest {
+        server.enqueue(
+            jsonResponse(
+                200,
+                """
+                {
+                  "orderId": "ord_course_1",
+                  "orderNumber": "MDB-1002",
+                  "trackId": 333444,
+                  "paymentUrl": "https://gateway.zibal.ir/start/333444"
+                }
+                """.trimIndent(),
+            ),
+        )
+
+        val session = repository.createCourseOrder(5303).getOrThrow()
+
+        val body = server.takeRequest().body.readUtf8()
+        assertEquals("{\"product_id\":5303}", body)
+        // `kind: "shop"` would make the bridge create a shipping order for a
+        // video; the absence of the field is the whole course branch.
+        assertFalse(body.contains("kind"))
+        assertFalse(body.contains("address"))
+        assertEquals(333_444L, session.trackId)
+    }
+
+    @Test
     fun `rejects a response without a gateway url`() = runTest {
         server.enqueue(
             jsonResponse(200, """{ "orderId": "ord_1", "trackId": 1 }"""),

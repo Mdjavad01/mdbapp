@@ -75,6 +75,9 @@
     <!-- ===================== Access / subscription ===================== -->
     <string name="access_locked">دسترسی به این جلسه نیازمند اشتراک فعال است.</string>
     <string name="access_renew">تمدید یا خرید اشتراک</string>
+    <!-- v1.7.5: خرید تکی دوره — همان الگوی وب (خرید این دوره + قیمت) -->
+    <string name="course_buy_cta">خرید این دوره (%1$s)</string>
+    <string name="course_buy_note">این دوره را می‌توانی تکی بخری، بدون اشتراک.</string>
     <string name="access_login_required">برای مشاهده این جلسه ابتدا وارد حساب کاربری خود شوید.</string>
     <string name="access_free_preview">پیش‌نمایش رایگان</string>
     <string name="tier_bronze">برنزی</string>

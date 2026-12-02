@@ -57,6 +57,9 @@ import com.mrdastbaaf.mdbapp.features.auth.domain.model.MembershipTier
 import com.mrdastbaaf.mdbapp.features.catalogue.domain.model.Course
 import com.mrdastbaaf.mdbapp.features.catalogue.domain.model.CourseDetail
 import com.mrdastbaaf.mdbapp.features.catalogue.domain.model.Lesson
+import com.mrdastbaaf.mdbapp.features.shop.presentation.OutcomeDialog
+import com.mrdastbaaf.mdbapp.features.shop.presentation.PaymentOverlay
+import com.mrdastbaaf.mdbapp.features.shop.presentation.VerifyingOverlay
 
 /**
  * One course: hero, description and the lesson list.
@@ -74,6 +77,15 @@ fun CourseDetailScreen(
     onRetry: () -> Unit,
     onPlayLesson: (String) -> Unit,
     onOpenPlans: () -> Unit,
+    /**
+     * v1.7.5 — buying this course on its own. Defaults keep the previews (and any
+     * caller that does not offer the purchase) compiling unchanged.
+     */
+    purchase: CoursePurchaseState = CoursePurchaseState(),
+    onBuyCourse: () -> Unit = {},
+    onPaymentCallback: (String) -> Unit = {},
+    onCancelPayment: () -> Unit = {},
+    onDismissPurchaseOutcome: () -> Unit = {},
 ) {
 
     Scaffold(
@@ -201,11 +213,35 @@ fun CourseDetailScreen(
 
                 if (!detail.course.owned) {
                     item(key = "access-note") {
-                        AccessNote(onOpenPlans = onOpenPlans)
+                        AccessNote(
+                            onOpenPlans = onOpenPlans,
+                            onBuyCourse = onBuyCourse,
+                            priceToman = detail.course.priceToman,
+                            canBuy = (detail.course.productId ?: 0) > 0,
+                            isBuying = purchase.isSubmitting,
+                        )
                     }
                 }
             }
         }
+    }
+
+    // v1.7.5 — same surfaces as the shop checkout, so a course payment looks and
+    // behaves exactly like a product payment.
+    purchase.session?.let { session ->
+        PaymentOverlay(
+            url = session.paymentUrl,
+            onCallback = onPaymentCallback,
+            onClose = onCancelPayment,
+        )
+    }
+
+    if (purchase.isVerifying) {
+        VerifyingOverlay()
+    }
+
+    purchase.outcome?.let { outcome ->
+        OutcomeDialog(outcome = outcome, onDismiss = onDismissPurchaseOutcome)
     }
 }
 
@@ -438,7 +474,13 @@ private fun LessonCard(
 }
 
 @Composable
-private fun AccessNote(onOpenPlans: () -> Unit) {
+private fun AccessNote(
+    onOpenPlans: () -> Unit,
+    onBuyCourse: () -> Unit = {},
+    priceToman: Long = 0,
+    canBuy: Boolean = false,
+    isBuying: Boolean = false,
+) {
     Box(
         modifier = Modifier
             .fillMaxWidth()
@@ -453,6 +495,24 @@ private fun AccessNote(onOpenPlans: () -> Unit) {
                 style = MaterialTheme.typography.bodyMedium,
                 color = Color.White,
             )
+            // v1.7.5: خرید تکی — فقط وقتی قیمت دارد و محصول ووکامرسی معتبر است.
+            // دکمهٔ اصلی (پررنگ) خرید است، چون مسیر مستقیم‌تری از اشتراک است؛
+            // اشتراک به‌عنوان گزینهٔ دوم می‌ماند.
+            if (canBuy && priceToman > 0) {
+                GradientButton(
+                    text = stringResource(
+                        R.string.course_buy_cta,
+                        PersianFormat.formatToman(priceToman),
+                    ),
+                    onClick = onBuyCourse,
+                    isLoading = isBuying,
+                )
+                Text(
+                    text = stringResource(R.string.course_buy_note),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = Color.White.copy(alpha = 0.85f),
+                )
+            }
             GradientButton(
                 text = stringResource(R.string.access_renew),
                 onClick = onOpenPlans,

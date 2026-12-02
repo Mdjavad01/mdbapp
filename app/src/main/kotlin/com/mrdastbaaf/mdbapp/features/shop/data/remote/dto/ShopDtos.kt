@@ -54,6 +54,22 @@ data class ShopCategoryDto(
 )
 
 /**
+ * v1.7.5 — buying a single course, not a physical product.
+ *
+ * Same endpoint as [ShopOrderRequestDto], different branch: the bridge reads
+ * `product_id` and, when `kind` is anything other than `"shop"`, treats the
+ * product as a course (v1.5.0 contract). That is why there is no `kind` field
+ * here at all — sending `"shop"` would create a shipping order for a video.
+ *
+ * No shipping fields either: a course has no address, and the server only reads
+ * them on the shop branch.
+ */
+@Serializable
+data class CourseOrderRequestDto(
+    @SerialName("product_id") val productId: Int,
+)
+
+/**
  * Order creation.
  *
  * Field names are snake_case because the bridge reads them with
