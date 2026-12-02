@@ -88,7 +88,9 @@ class CourseDetailViewModel @Inject constructor(
 
     fun buyCourse() {
         val course = state.value.dataOrNull?.course ?: return
-        val productId = course.productId
+        // `productId` is nullable on the model (a course may not be a WooCommerce
+        // product at all); without one there is nothing to charge for.
+        val productId = course.productId ?: return
         if (productId <= 0) return
         if (_purchase.value.isSubmitting || _purchase.value.session != null) return
 
