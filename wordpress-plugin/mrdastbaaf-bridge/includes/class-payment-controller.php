@@ -303,8 +303,17 @@ class MrDastbaaf_Payment_Controller {
             return new WP_Error('product_not_found', 'محصول انتخاب‌شده یافت نشد یا قابل خرید نیست.', array('status' => 404));
         }
 
-        if (!MrDastbaaf_Shop_Controller::is_shop_product($product_id)) {
+        // v1.7.26: کاتالوگ (۱.۸.۰+) هم معیار معتبری است، نه فقط دو فهرست
+        // تیک‌خوردهٔ قدیمی؛ وگرنه هر محصولی که در فروشگاه دیده می‌شود با خطای
+        // «فعال نیست» از خرید بازمی‌ماند.
+        if (!MrDastbaaf_Shop_Controller::is_shop_product($product_id)
+            && !MrDastbaaf_Shop_Controller::is_catalog_product($product_id)) {
             return new WP_Error('product_not_available', 'این محصول برای فروش در وب‌اپلیکیشن فعال نیست.', array('status' => 400));
+        }
+
+        // v1.7.26: موجودی — پیش‌تر فقط قیمت بررسی می‌شد و کالای ناموجود سفارش می‌گرفت.
+        if (method_exists($product, 'is_in_stock') && !$product->is_in_stock()) {
+            return new WP_Error('product_out_of_stock', 'این محصول در حال حاضر موجود نیست.', array('status' => 409));
         }
 
         $price = (int) $product->get_price();

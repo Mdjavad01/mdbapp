@@ -115,6 +115,8 @@ interface ApiCourseShape {
   lessonsCount?: unknown;
   totalLessonsCount?: unknown;
   requiredTier?: unknown;
+  /** v1.8.2: نام واقعی فیلد در پاسخ پل (`price`)، نه `priceToman`. */
+  price?: unknown;
   priceToman?: unknown;
   featured?: unknown;
   lessons?: unknown;
@@ -220,7 +222,7 @@ function normalizeApiSection(rawSection: unknown, courseId: string, index: numbe
   };
 }
 
-function normalizeApiCourse(raw: ApiCourseShape): Course {
+export function normalizeApiCourse(raw: ApiCourseShape): Course {
   const id = apiString(raw.id) || apiString(raw.slug) || `course-${Date.now()}`;
   // v1.2.6: ذخیرهٔ productId برای مسیر by-id در fetchهای بعدی
   rememberProductId(id, raw.productId);
@@ -261,7 +263,10 @@ function normalizeApiCourse(raw: ApiCourseShape): Course {
     totalDurationHours: apiCount(raw.totalDurationHours),
     totalLessonsCount: apiCount(raw.totalLessonsCount ?? raw.lessonsCount) || lessonsCount,
     requiredTier: apiTier(raw.requiredTier, 'bronze'),
-    priceToman: apiCount(raw.priceToman),
+    // v1.8.2: سرور قیمت را `price` می‌فرستد، نه `priceToman` — با خواندن فقط
+    // `priceToman` هر دوره ۰ تومان می‌شد و دکمهٔ «خرید این دوره» هرگز ظاهر
+    // نمی‌شد (canBuyDirectly به priceToman > 0 وابسته است).
+    priceToman: apiCount(raw.priceToman ?? raw.price),
     featured: raw.featured === true,
     sections,
     learningOutcomes: apiStringArray(raw.learningOutcomes),

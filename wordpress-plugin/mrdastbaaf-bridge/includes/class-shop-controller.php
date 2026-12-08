@@ -117,6 +117,36 @@ class MrDastbaaf_Shop_Controller {
      * @param int $product_id شناسهٔ محصول ووکامرس
      * @return bool
      */
+    /**
+     * v1.7.26 — آیا این محصول در کاتالوگ قابل فروش است؟
+     *
+     * از ۱.۸.۰ فروشگاه وب و اپ از `/shop/catalog` می‌آید: هر محصولِ منتشرشده که
+     * در ووکامرس «پنهان از کاتالوگ» نشده باشد. ولی اعتبارسنجی خرید هنوز فقط
+     * دو فهرست تیک‌خوردهٔ پیشخوان (محصولات فیزیکی / ویژه) را قبول می‌کرد، پس
+     * محصولی که در کاتالوگ دیده می‌شد با خطای «این محصول برای فروش در
+     * وب‌اپلیکیشن فعال نیست» رد می‌شد — یعنی مشتری محصول را می‌دید و نمی‌توانست
+     * بخرد. این تابع همان فیلتری است که کوئری کاتالوگ می‌زند.
+     *
+     * @param int $product_id
+     * @return bool
+     */
+    public static function is_catalog_product($product_id) {
+        $product_id = absint($product_id);
+        if ($product_id <= 0) {
+            return false;
+        }
+        if ('product' !== get_post_type($product_id)) {
+            return false;
+        }
+        if ('publish' !== get_post_status($product_id)) {
+            return false;
+        }
+        if (taxonomy_exists('product_visibility') && has_term('exclude-from-catalog', 'product_visibility', $product_id)) {
+            return false;
+        }
+        return true;
+    }
+
     public static function is_shop_product($product_id) {
         $product_id = absint($product_id);
         if ($product_id <= 0) {
