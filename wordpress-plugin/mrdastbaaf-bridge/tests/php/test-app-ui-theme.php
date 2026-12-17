@@ -66,6 +66,11 @@ $mrd_options['mrdastbaaf_brand_accent'] = 'red';
 $ui = MrDastbaaf_App_UI_Controller::get_app_ui();
 mrd_assert('رنگ خراب → پیش‌فرض برند', $ui['theme']['accent'], '#D97706');
 
+// ── ۳.۵) داک شامل فروشگاه است (v1.7.27) ────────────────────────────────────
+$dock_keys = array_map(static function ($i) { return $i['key']; }, $ui['menu']['dock']);
+mrd_assert('داک شامل فروشگاه', in_array('shop', $dock_keys, true), true);
+mrd_assert('ترتیب داک: خانه، دوره‌ها، فروشگاه، عضویت، داشبورد', $dock_keys, array('home', 'catalogue', 'shop', 'membership', 'dashboard'));
+
 // ── ۴) بقیهٔ قرارداد دست‌نخورده است ─────────────────────────────────────────
 mrd_assert('hero هست', isset($ui['hero']['headline']), true);
 mrd_assert('sections آرایه است', is_array($ui['sections']), true);

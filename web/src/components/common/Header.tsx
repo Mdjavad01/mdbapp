@@ -52,6 +52,7 @@ export const Header: React.FC<HeaderProps> = ({
     const defaults: Record<AppUiDockItem['key'], string> = {
       home: 'صفحه اصلی',
       catalogue: 'دوره‌ها',
+      shop: 'فروشگاه',
       membership: 'پلن‌های اشتراک',
       dashboard: 'داشبورد من',
     };

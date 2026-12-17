@@ -293,7 +293,8 @@ export interface AppUiSection {
 }
 
 export interface AppUiDockItem {
-  key: 'home' | 'catalogue' | 'membership' | 'dashboard';
+  /** v1.8.3: `shop` اضافه شد — اپ از اول این تب را داشت و وب نداشت. */
+  key: 'home' | 'catalogue' | 'shop' | 'membership' | 'dashboard';
   label: string;
   enabled: boolean;
 }

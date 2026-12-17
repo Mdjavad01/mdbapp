@@ -9,6 +9,7 @@ import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.ShoppingCart
+import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
@@ -29,6 +30,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.mrdastbaaf.mdbapp.R
 import com.mrdastbaaf.mdbapp.core.settings.ThemeViewModel
 import com.mrdastbaaf.mdbapp.features.account.presentation.DashboardScreen
+import com.mrdastbaaf.mdbapp.features.account.presentation.PlansScreen
 import com.mrdastbaaf.mdbapp.features.appcontent.domain.model.HomeConfig
 import com.mrdastbaaf.mdbapp.features.appcontent.presentation.HomeScreen
 // Aliased: two ViewModels are called HomeViewModel — this one drives the
@@ -58,6 +60,9 @@ enum class MainTab(
     HOME("home", R.string.nav_home, Icons.Filled.Home),
     COURSES("catalogue", R.string.nav_courses, Icons.Filled.PlayArrow),
     SHOP("shop", R.string.nav_shop, Icons.Filled.ShoppingCart),
+    // v1.7.6: داک وب از ۱.۸.۳ پنج آیتم دارد (خانه، دوره‌ها، فروشگاه، عضویت،
+    // داشبورد) — این تب همان «عضویت» است تا دو داک دقیقاً یکی باشند.
+    MEMBERSHIP("membership", R.string.nav_membership, Icons.Filled.Star),
     ACCOUNT("dashboard", R.string.nav_account, Icons.Filled.Person),
     ;
 
@@ -79,6 +84,7 @@ enum class MainTab(
             val hidden = mutableSetOf<MainTab>()
             if (dock[COURSES.key]?.enabled == false) hidden += COURSES
             if (dock[ACCOUNT.key]?.enabled == false) hidden += ACCOUNT
+            if (dock[MEMBERSHIP.key]?.enabled == false) hidden += MEMBERSHIP
             if (!config.shopEnabled) hidden += SHOP
 
             val visible = values().filterNot { it in hidden }
@@ -153,6 +159,11 @@ fun MainScaffold(
 
                 MainTab.COURSES -> CatalogueRoute(onOpenCourse = onOpenCourse)
                 MainTab.SHOP -> ShopRoute(onOpenProduct = onOpenProduct)
+                MainTab.MEMBERSHIP -> PlansScreen(
+                    onBack = { tab = MainTab.ACCOUNT },
+                    onBuyPlan = onBuyPlan,
+                    showBack = false,
+                )
                 MainTab.ACCOUNT -> AccountRoute(
                     onSignedOut = onSignedOut,
                     onBuyPlan = onBuyPlan,

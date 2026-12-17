@@ -168,6 +168,7 @@
 
     <!-- ===================== Shop ===================== -->
     <string name="nav_shop">فروشگاه</string>
+    <string name="nav_membership">عضویت</string>
     <string name="shop_title">فروشگاه</string>
     <string name="shop_featured">پیشنهاد ما</string>
     <string name="shop_empty">در حال حاضر محصولی برای نمایش وجود ندارد.</string>

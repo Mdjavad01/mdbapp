@@ -195,6 +195,10 @@ class MrDastbaaf_App_UI_Controller {
                 'dock' => array(
                     array('key' => 'home',       'label' => 'خانه',    'enabled' => true),
                     array('key' => 'catalogue',  'label' => 'دوره‌ها', 'enabled' => true),
+                    // v1.7.27: فروشگاه در داک — اپ از اول این تب را داشت و وب
+                    // نداشت؛ نتیجه این بود که در موبایل باید صفحهٔ نخست را
+                    // اسکرول می‌کردی تا محصولات را ببینی.
+                    array('key' => 'shop',       'label' => 'فروشگاه', 'enabled' => true),
                     array('key' => 'membership', 'label' => 'عضویت',   'enabled' => true),
                     array('key' => 'dashboard',  'label' => 'داشبورد', 'enabled' => true),
                 ),

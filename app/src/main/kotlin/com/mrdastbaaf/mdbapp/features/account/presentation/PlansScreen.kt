@@ -38,6 +38,8 @@ fun PlansScreen(
     onBack: () -> Unit,
     onBuyPlan: (String) -> Unit,
     viewModel: PlansViewModel = hiltViewModel(),
+    /** v1.7.6: false وقتی این صفحه به‌عنوان تبِ داک نشان داده می‌شود. */
+    showBack: Boolean = true,
 ) {
     val plans by viewModel.plans.collectAsStateWithLifecycle()
 
@@ -46,11 +48,13 @@ fun PlansScreen(
             BrandTopAppBar(
                 title = stringResource(R.string.dashboard_plans_title),
                 navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = stringResource(R.string.action_back),
-                        )
+                    if (showBack) {
+                        IconButton(onClick = onBack) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                                contentDescription = stringResource(R.string.action_back),
+                            )
+                        }
                     }
                 },
             )

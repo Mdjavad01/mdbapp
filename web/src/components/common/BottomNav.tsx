@@ -4,7 +4,7 @@
  */
 
 import React from 'react';
-import { Home, BookOpen, Crown, User, Menu } from 'lucide-react';
+import { Home, BookOpen, ShoppingBag, Crown, User, Menu } from 'lucide-react';
 import { UserRole, AppUiDockItem } from '../../types';
 
 interface BottomNavProps {
@@ -26,13 +26,19 @@ interface BottomNavProps {
 const DEFAULT_DOCK: AppUiDockItem[] = [
   { key: 'home', label: 'خانه', enabled: true },
   { key: 'catalogue', label: 'دوره‌ها', enabled: true },
+  // v1.8.3: فروشگاه — اپ از اول این تب را داشت و وب نداشت؛ در موبایل باید
+  // صفحهٔ نخست را اسکرول می‌کردی تا محصولات را ببینی. حالا هر دو یک داک دارند.
+  { key: 'shop', label: 'فروشگاه', enabled: true },
   { key: 'membership', label: 'عضویت', enabled: true },
   { key: 'dashboard', label: 'داشبورد', enabled: true },
 ];
 
+const SHOP_ITEM: AppUiDockItem = { key: 'shop', label: 'فروشگاه', enabled: true };
+
 const DOCK_ICONS: Record<AppUiDockItem['key'], React.ComponentType<{ className?: string }>> = {
   home: Home,
   catalogue: BookOpen,
+  shop: ShoppingBag,
   membership: Crown,
   dashboard: User,
 };
@@ -42,8 +48,8 @@ const DOCK_ICONS: Record<AppUiDockItem['key'], React.ComponentType<{ className?:
  * بالا و سایهٔ نرم؛ آیتم فعال «قرص شیشه‌ای» کهربایی دارد. موقعیت عمودی با
  * bottom-dock بالای ناحیهٔ امن (safe-area) قرار می‌گیرد.
  */
-const itemClass = (active: boolean, danger = false) =>
-  `flex flex-col items-center justify-center py-1.5 px-3 rounded-2xl transition min-w-[60px] min-h-[48px] ${
+const itemClass = (active: boolean, danger = false, compact = false) =>
+  `flex flex-col items-center justify-center py-1.5 ${compact ? 'px-2 min-w-[52px]' : 'px-3 min-w-[60px]'} rounded-2xl transition min-h-[48px] ${
     active
       ? danger
         ? 'text-red-800 font-bold bg-red-50/80 ring-1 ring-red-900/10'
@@ -61,9 +67,19 @@ export const BottomNav: React.FC<BottomNavProps> = ({
 }) => {
   // v1.2.7: آیتم‌های فعال از پیکربندی (پیش‌فرض کد وقتی پیکربندی نیست) — فقط آیتم‌های
   // مجاز رندر می‌شوند؛ اگر کارفرما همه را خاموش کند، دکمهٔ «منو» حداقل باقی می‌ماند.
-  const dock = (dockConfig && dockConfig.length > 0 ? dockConfig : DEFAULT_DOCK).filter(
-    (item) => item.enabled
-  );
+  const source = dockConfig && dockConfig.length > 0 ? dockConfig : DEFAULT_DOCK;
+  // v1.8.3: پل قدیمی‌تر از ۱.۷.۲۷ کلید shop را نمی‌فرستد؛ آن‌وقت تب فروشگاه
+  // غیب می‌شد. فقط وقتی خودِ کلید وجود ندارد اضافه می‌شود — اگر کارفرما
+  // خاموشش کرده باشد (enabled=false) دوباره برنمی‌گردد.
+  const withShop = source.some((item) => item.key === 'shop')
+    ? source
+    : (() => {
+        const out = [...source];
+        const afterCatalogue = out.findIndex((item) => item.key === 'catalogue');
+        out.splice(afterCatalogue >= 0 ? afterCatalogue + 1 : out.length, 0, SHOP_ITEM);
+        return out;
+      })();
+  const dock = withShop.filter((item) => item.enabled);
 
   return (
     <nav
@@ -84,7 +100,7 @@ export const BottomNav: React.FC<BottomNavProps> = ({
                   onClick={onOpenMenuSheet}
                   aria-label="باز کردن منو"
                   aria-haspopup="dialog"
-                  className={itemClass(activeView === 'app_page')}
+                  className={itemClass(activeView === 'app_page', false, dock.length >= 5)}
                 >
                   <Menu className="w-5 h-5 stroke-2" />
                   <span className="text-[10px] mt-1">منو</span>
@@ -100,7 +116,7 @@ export const BottomNav: React.FC<BottomNavProps> = ({
                 }}
                 aria-label={item.label}
                 aria-current={activeView === targetView ? 'page' : undefined}
-                className={itemClass(activeView === targetView)}
+                className={itemClass(activeView === targetView, false, dock.length >= 5)}
               >
                 <Icon
                   className={`w-5 h-5 ${activeView === targetView ? 'stroke-[2.5]' : 'stroke-2'}`}
