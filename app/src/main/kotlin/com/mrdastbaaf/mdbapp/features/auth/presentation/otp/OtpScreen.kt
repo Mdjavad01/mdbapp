@@ -198,16 +198,6 @@ private fun OtpContent(
                             onSubmit = onSubmit,
                         )
 
-                        // v1.7.8 — same promise the web's modal makes under its
-                        // boxes: the code fills and verifies itself.
-                        Text(
-                            text = stringResource(R.string.auth_otp_autofill_hint),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            textAlign = TextAlign.Center,
-                            modifier = Modifier.fillMaxWidth(),
-                        )
-
                         if (state.isNewAccount) {
                             Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
                                 AuthTextField(

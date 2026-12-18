@@ -47,7 +47,6 @@
     <string name="auth_request_code">دریافت کد تأیید</string>
     <string name="auth_otp_label">کد تأیید</string>
     <string name="auth_otp_hint">کد ۶ رقمی پیامک‌شده</string>
-    <string name="auth_otp_autofill_hint">کد به‌محض رسیدن پیامک خودکار پر و تأیید می‌شود.</string>
     <string name="auth_otp_sent_to">کد تأیید به شمارهٔ %1$s ارسال شد.</string>
     <string name="auth_otp_incomplete">کد تأیید باید ۶ رقم باشد.</string>
     <string name="auth_verify">ورود</string>
@@ -221,5 +220,8 @@
     <!-- ===================== Player ===================== -->
     <string name="player_title">پخش جلسه</string>
     <string name="player_quality_auto">خودکار</string>
+    <string name="player_quality_badge">کیفیت: %1$s</string>
+    <string name="player_quality_change">انتخاب کیفیت پخش</string>
+    <string name="player_syllabus_title">سرفصل‌ها (%1$s)</string>
     <string name="player_error_generic">پخش این جلسه ممکن نشد. لطفاً دوباره تلاش کنید.</string>
 </resources>

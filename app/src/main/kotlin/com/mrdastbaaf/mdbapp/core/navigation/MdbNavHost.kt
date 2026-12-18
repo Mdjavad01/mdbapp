@@ -121,11 +121,13 @@ fun MdbNavHost(
             arguments = listOf(
                 navArgument(CourseDetailViewModel.ARG_PRODUCT_ID) { type = NavType.IntType },
             ),
-        ) {
+        ) { entry ->
             val viewModel: CourseDetailViewModel = hiltViewModel()
             val state by viewModel.state.collectAsStateWithLifecycle()
             val isOffline by viewModel.isOffline.collectAsStateWithLifecycle()
             val purchase by viewModel.purchase.collectAsStateWithLifecycle()
+
+            val productId = entry.arguments?.getInt(CourseDetailViewModel.ARG_PRODUCT_ID) ?: 0
 
             CourseDetailScreen(
                 state = state,
@@ -133,7 +135,9 @@ fun MdbNavHost(
                 onBack = { navController.popBackStack() },
                 onRetry = viewModel::refresh,
                 onPlayLesson = { lessonId ->
-                    navController.navigate(Routes.player(lessonId))
+                    // v1.7.9 — the course id travels to the player so it can
+                    // list this course's lessons beside the video.
+                    navController.navigate(Routes.player(lessonId, productId))
                 },
                 onOpenPlans = { navController.navigate(Routes.PLANS) },
                 purchase = purchase,
@@ -190,9 +194,9 @@ fun MdbNavHost(
             route = Routes.PLAYER,
             arguments = listOf(
                 navArgument(PlayerViewModel.ARG_LESSON_ID) { type = NavType.StringType },
-                navArgument(ARG_COURSE_SLUG) {
-                    type = NavType.StringType
-                    defaultValue = ""
+                navArgument(PlayerViewModel.ARG_PRODUCT_ID) {
+                    type = NavType.IntType
+                    defaultValue = 0
                 },
             ),
         ) {
@@ -200,6 +204,3 @@ fun MdbNavHost(
         }
     }
 }
-
-/** Declared by `Routes.PLAYER`; carried so the back stack can name the course. */
-private const val ARG_COURSE_SLUG = "courseSlug"

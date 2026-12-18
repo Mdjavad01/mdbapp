@@ -51,10 +51,15 @@ object Routes {
     fun courseDetail(productId: Int): String = "course/$productId"
 
     // ── Player ──────────────────────────────────────────────────────────────
-    /** `player/{lessonId}?courseSlug=…` — the slug is carried for the back stack. */
-    const val PLAYER = "player/{lessonId}?courseSlug={courseSlug}"
-    fun player(lessonId: String, courseSlug: String? = null): String =
-        "player/${encode(lessonId)}?courseSlug=${encode(courseSlug.orEmpty())}"
+    /**
+     * `player/{lessonId}?productId=…` — the course id travels along so the
+     * player can show the course's lesson list («سرفصل‌ها») beside the video,
+     * the same list the web player has. `0` means "no course known" and the
+     * player falls back to a single lesson.
+     */
+    const val PLAYER = "player/{lessonId}?productId={productId}"
+    fun player(lessonId: String, productId: Int? = null): String =
+        "player/${encode(lessonId)}?productId=${productId ?: 0}"
 
     // ── Membership & account ────────────────────────────────────────────────
     const val MEMBERSHIP = "membership"
