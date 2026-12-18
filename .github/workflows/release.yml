@@ -107,7 +107,7 @@ jobs:
           echo "APK: $APK"
           "$APKSIGNER" verify --print-certs "$APK" | tee certs.txt
 
-          EXPECTED="46ce5f935530088a109507f28f0bed44c571eadb072736efc939b5de77ba062a78"
+          EXPECTED="46ce5f9355308a109507f28f0bed44c571eadb072736efc939b5de77ba062a78"
           DIGEST=$(grep -i "SHA-256 digest" certs.txt | head -1 | awk '{print $NF}' | tr -d ':' | tr 'A-F' 'a-f')
           if [ "$DIGEST" != "$EXPECTED" ]; then
             echo "::error::signed with the wrong key — got $DIGEST, expected $EXPECTED"
