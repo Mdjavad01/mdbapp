@@ -1,5 +1,6 @@
 package com.mrdastbaaf.mdbapp.core.ui.component
 
+import com.mrdastbaaf.mdbapp.R
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween

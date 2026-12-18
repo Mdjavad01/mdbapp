@@ -457,7 +457,7 @@ private fun ShopRail(
                 contentPadding = PaddingValues(horizontal = Spacing.md),
                 horizontalArrangement = Arrangement.spacedBy(Spacing.xs),
             ) {
-                item(key = all) {
+                item(key = "all") {
                     SnappChip(
                         text = stringResource(R.string.shop_all_chip),
                         selected = false,
