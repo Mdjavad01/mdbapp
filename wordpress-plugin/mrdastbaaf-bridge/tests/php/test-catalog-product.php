@@ -80,5 +80,11 @@ $GLOBALS['mrd_fake_posts'][105] = array('product', 'publish');
 $GLOBALS['mrd_fake_hidden'] = array(104);
 mrd_assert('محصول دیگر با وجود یکی پنهان → قابل فروش', $check(105), true);
 
+// ── فیلتر موجودی (v1.7.28) ────────────────────────────────────────────────
+$mq = MrDastbaaf_Shop_Controller::in_stock_meta_query();
+mrd_assert('فیلتر موجودی روی _stock_status', $mq[0]['key'], '_stock_status');
+mrd_assert('فقط instock/onbackorder', $mq[0]['value'], array('instock', 'onbackorder'));
+mrd_assert('outofstock در فهرست نیست', in_array('outofstock', $mq[0]['value'], true), false);
+
 echo "\n================ نتیجه: {$pass} پاس / {$fail} شکست ================\n";
 exit($fail === 0 ? 0 : 1);

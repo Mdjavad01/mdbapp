@@ -164,6 +164,8 @@ class MrDastbaaf_Shop_Catalog_Controller {
             'no_found_rows'       => false,
             'ignore_sticky_posts' => true,
             'tax_query'           => $tax_query,
+            // v1.7.28: محصول ناموجود در کاتالوگ نمی‌آید (شمارش صفحه‌ها هم درست می‌ماند)
+            'meta_query'          => MrDastbaaf_Shop_Controller::in_stock_meta_query(),
         ));
 
         $products = array();
@@ -208,6 +210,11 @@ class MrDastbaaf_Shop_Catalog_Controller {
     private static function shape_product($product_id) {
         $product = function_exists('wc_get_product') ? wc_get_product($product_id) : null;
         if (!$product) {
+            return null;
+        }
+        // v1.7.28: لایهٔ دوم — اگر محصولی از فیلتر کوئری رد شد (مثلاً فهرست کش‌شده)
+        // باز هم در پاسخ نیاید.
+        if (method_exists($product, 'is_in_stock') && !$product->is_in_stock()) {
             return null;
         }
 

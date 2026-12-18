@@ -357,9 +357,9 @@ export const HomeView: React.FC<HomeViewProps> = ({
 
               {isCoursesLoading ? (
                 // BUG-43f: minimal skeleton while the featured courses load
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div className="flex gap-3 overflow-x-auto pb-2 [-ms-overflow-style:none] [scrollbar-width:none]">
                   {[0, 1, 2].map((i) => (
-                    <div key={i} className="bg-white rounded-2xl border border-stone-200/90 overflow-hidden shadow-xs">
+                    <div key={i} className="w-[270px] shrink-0 bg-white rounded-2xl border border-stone-200/90 overflow-hidden shadow-xs">
                       <div className="aspect-video bg-stone-200 animate-pulse" />
                       <div className="p-4 space-y-2">
                         <div className="h-3 w-1/3 bg-stone-200 rounded animate-pulse" />
@@ -378,11 +378,13 @@ export const HomeView: React.FC<HomeViewProps> = ({
                   </p>
                 </div>
               ) : (
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                /* v1.8.4: ریل افقی با اسنپ — مثل LazyRow اپ. قبلاً گرید عمودی بود و
+                   در موبایل باید کل صفحه را اسکرول می‌کردی تا دوره‌ها را ببینی. */
+                <div className="flex gap-3 overflow-x-auto pb-2 snap-x snap-mandatory [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
                 {featuredCourses.map((course) => (
                   <div
                     key={course.id}
-                    className="bg-white rounded-2xl border border-stone-200/90 overflow-hidden shadow-xs hover:shadow-md transition flex flex-col group"
+                    className="w-[270px] shrink-0 snap-start bg-white rounded-2xl border border-stone-200/90 overflow-hidden shadow-xs hover:shadow-md transition flex flex-col group"
                   >
                     <div className="relative aspect-video overflow-hidden bg-stone-100">
                       <img

@@ -147,6 +147,28 @@ class MrDastbaaf_Shop_Controller {
         return true;
     }
 
+    /**
+     * v1.7.28 — فیلتر مشترک «موجود بودن» برای همهٔ فهرست‌های فروشگاه.
+     *
+     * محصول ناموجود نباید در فروشگاه دیده شود (نه در کاتالوگ ۱.۸.۰، نه در
+     * فهرست قدیمی): مشتری آن را می‌بیند، سبد پر می‌کند و در پرداخت می‌فهمد
+     * نیست. ووکامرس برای هر محصول `_stock_status` را همیشه می‌نویسد
+     * (instock / outofstock / onbackorder)؛ پیش‌سفارش (onbackorder) خریدنی
+     * است، پس فقط outofstock حذف می‌شود.
+     *
+     * در سطح کوئری اعمال می‌شود تا شمارش صفحه‌ها (found_rows) هم درست بماند —
+     * حذف بعد از کوئری، صفحه‌ها را سوراخ می‌کرد.
+     */
+    public static function in_stock_meta_query() {
+        return array(
+            array(
+                'key'     => '_stock_status',
+                'value'   => array('instock', 'onbackorder'),
+                'compare' => 'IN',
+            ),
+        );
+    }
+
     public static function is_shop_product($product_id) {
         $product_id = absint($product_id);
         if ($product_id <= 0) {
@@ -195,6 +217,8 @@ class MrDastbaaf_Shop_Controller {
             'order'               => 'ASC',
             'no_found_rows'       => true,
             'ignore_sticky_posts' => true,
+            // v1.7.28: محصول ناموجود در فروشگاه نمی‌آید
+            'meta_query'          => self::in_stock_meta_query(),
         ));
 
         if (empty($query->posts)) {
