@@ -785,6 +785,28 @@ export const HomeView: React.FC<HomeViewProps> = ({
 
         return null;
       })}
+
+      {/* v1.8.5 — کارت مدرس: اپ این کارت را از ۱.۷.۵ در صفحهٔ نخست دارد؛
+          وب هم همان کارت را نشان می‌دهد تا دو کلاینت یک عنصر کم نداشته باشند. */}
+      {appUi?.instructor?.name?.trim() ? (
+        <section className="max-w-5xl mx-auto px-4">
+          <div className="snapp-card p-4 flex items-center gap-4">
+            <InstructorAvatar
+              src={appUi.instructor.photoUrl}
+              name={appUi.instructor.name}
+              className="w-14 h-14 rounded-full shrink-0"
+            />
+            <div className="min-w-0 space-y-1">
+              <h3 className="font-bold text-sm text-stone-900">{appUi.instructor.name}</h3>
+              {appUi.instructor.bio && (
+                <p className="text-xs text-stone-500 leading-relaxed line-clamp-3">
+                  {appUi.instructor.bio}
+                </p>
+              )}
+            </div>
+          </div>
+        </section>
+      ) : null}
     </div>
   );
 };
