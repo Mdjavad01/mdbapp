@@ -8,7 +8,7 @@
  */
 
 import React from 'react';
-import { AlertTriangle, RefreshCw } from 'lucide-react';
+import { AlertTriangle, RefreshCw } from '../icons/Iconsax';
 
 interface ErrorBoundaryProps {
   children: React.ReactNode;

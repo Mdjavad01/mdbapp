@@ -4,19 +4,7 @@
  */
 
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
-import {
-  Crown,
-  BookOpen,
-  Clock,
-  CheckCircle,
-  CreditCard,
-  LogOut,
-  Play,
-  Bookmark,
-  Calendar,
-  RefreshCw,
-  ShoppingBag,
-} from 'lucide-react';
+import { Crown, BookOpen, Clock, CheckCircle, CreditCard, LogOut, Play, Bookmark, Calendar, RefreshCw, ShoppingBag, } from '../components/icons/Iconsax';
 // BUG-52: unused imports removed (User, FileText, Landmark, AlertTriangle,
 // Sparkles). Play + Bookmark stay — they are used by the DEV-4 «ادامه یادگیری»
 // and DEV-5 «نشان‌شده‌ها» features below.

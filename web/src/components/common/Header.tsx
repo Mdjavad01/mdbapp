@@ -4,7 +4,7 @@
  */
 
 import React from 'react';
-import { User, ShieldCheck, LogIn, Sparkles, BookOpen, Menu } from 'lucide-react';
+import { User, ShieldCheck, LogIn, Sparkles, BookOpen, Menu } from '../icons/Iconsax';
 import { UserProfile, AppPage, AppUiDockItem } from '../../types';
 import { isRealApiMode } from '../../services/apiClient';
 import { PWAInstallButton } from './PWAInstallButton';

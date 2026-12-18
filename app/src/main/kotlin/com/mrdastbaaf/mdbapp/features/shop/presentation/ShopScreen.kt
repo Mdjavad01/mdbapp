@@ -16,10 +16,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
-import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
@@ -32,6 +28,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -70,6 +67,7 @@ fun ShopScreen(
     isOffline: Boolean,
     onRetry: () -> Unit,
     onOpen: (ShopNode) -> Unit,
+    onOpenChild: (ShopNode, ShopNode) -> Unit,
     onBack: () -> Unit,
     onJumpTo: (Int) -> Unit,
     onLoadMore: () -> Unit,
@@ -86,7 +84,7 @@ fun ShopScreen(
         {
             IconButton(onClick = onBack) {
                 Icon(
-                    imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                    painter = painterResource(R.drawable.ic_arrow_left),
                     contentDescription = stringResource(R.string.action_back),
                 )
             }
@@ -104,7 +102,7 @@ fun ShopScreen(
                     if (current == null) {
                         IconButton(onClick = onRetry) {
                             Icon(
-                                imageVector = Icons.Filled.Refresh,
+                                painter = painterResource(R.drawable.ic_refresh),
                                 contentDescription = stringResource(R.string.action_retry),
                             )
                         }
@@ -120,7 +118,13 @@ fun ShopScreen(
                 .padding(innerPadding),
         ) {
             if (current == null) {
-                ShopMenu(menu = menu, isOffline = isOffline, onRetry = onRetry, onOpen = onOpen)
+                ShopMenu(
+                    menu = menu,
+                    isOffline = isOffline,
+                    onRetry = onRetry,
+                    onOpen = onOpen,
+                    onOpenChild = onOpenChild,
+                )
             } else {
                 SectionPage(
                     path = path,
@@ -147,6 +151,7 @@ private fun ShopMenu(
     isOffline: Boolean,
     onRetry: () -> Unit,
     onOpen: (ShopNode) -> Unit,
+    onOpenChild: (ShopNode, ShopNode) -> Unit,
 ) {
     AsyncStateView(
         state = menu,
@@ -163,64 +168,96 @@ private fun ShopMenu(
             item(key = "title") { SectionHeader(stringResource(R.string.shop_categories)) }
 
             itemsIndexed(items = roots) { _, node ->
-                MenuRow(node = node, onClick = { onOpen(node) })
+                MenuRow(
+                    node = node,
+                    onClick = { onOpen(node) },
+                    onOpenChild = { child -> onOpenChild(node, child) },
+                )
             }
         }
     }
 }
 
 @Composable
-private fun MenuRow(node: ShopNode, onClick: () -> Unit) {
+private fun MenuRow(
+    node: ShopNode,
+    onClick: () -> Unit,
+    onOpenChild: (ShopNode) -> Unit,
+) {
     // v1.7.7 — the shared card (same as the web's .snapp-card).
+    // v1.7.8 — the card's direct children sit on it as chips, exactly as on the
+    // web: «نخ و نقشه‌ها» under «مواد اولیه» is one tap away instead of hidden
+    // behind the parent.
     SnappCard(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = Spacing.md),
         onClick = onClick,
     ) {
-        Row(
-            modifier = Modifier.padding(
-                horizontal = Spacing.md,
-                vertical = Spacing.sm + Spacing.xs,
-            ),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
-        ) {
-            Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(2.dp),
+        Column(modifier = Modifier.fillMaxWidth()) {
+            Row(
+                modifier = Modifier.padding(
+                    horizontal = Spacing.md,
+                    vertical = Spacing.sm + Spacing.xs,
+                ),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
             ) {
-                Text(
-                    text = node.category.name,
-                    style = MaterialTheme.typography.titleSmall,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    fontWeight = FontWeight.SemiBold,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                Text(
-                    text = if (node.children.isNotEmpty()) {
-                        stringResource(
-                            R.string.shop_subcategories_count,
-                            PersianFormat.toPersianDigits(node.children.size.toString()),
-                            PersianFormat.toPersianDigits(node.count.toString()),
-                        )
-                    } else {
-                        stringResource(
-                            R.string.shop_product_count,
-                            PersianFormat.toPersianDigits(node.count.toString()),
-                        )
-                    },
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                ) {
+                    Text(
+                        text = node.category.name,
+                        style = MaterialTheme.typography.titleSmall,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Text(
+                        text = if (node.children.isNotEmpty()) {
+                            stringResource(
+                                R.string.shop_subcategories_count,
+                                PersianFormat.toPersianDigits(node.children.size.toString()),
+                                PersianFormat.toPersianDigits(node.count.toString()),
+                            )
+                        } else {
+                            stringResource(
+                                R.string.shop_product_count,
+                                PersianFormat.toPersianDigits(node.count.toString()),
+                            )
+                        },
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+
+                Icon(
+                    painter = painterResource(R.drawable.ic_chevron_left),
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
                 )
             }
 
-            Icon(
-                imageVector = Icons.AutoMirrored.Filled.KeyboardArrowLeft,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
-            )
+            if (node.children.isNotEmpty()) {
+                LazyRow(
+                    contentPadding = PaddingValues(
+                        start = Spacing.sm,
+                        end = Spacing.sm,
+                        bottom = Spacing.sm,
+                    ),
+                    horizontalArrangement = Arrangement.spacedBy(Spacing.xs),
+                ) {
+                    itemsIndexed(items = node.children) { _, child ->
+                        SnappChip(
+                            text = "${child.category.name} (${PersianFormat.toPersianDigits(child.count.toString())})",
+                            selected = false,
+                            onClick = { onOpenChild(child) },
+                        )
+                    }
+                }
+            }
         }
     }
 }
@@ -410,7 +447,7 @@ private fun ProductRow(product: ShopProduct, onClick: () -> Unit) {
             }
 
             Icon(
-                imageVector = Icons.AutoMirrored.Filled.KeyboardArrowLeft,
+                painter = painterResource(R.drawable.ic_chevron_left),
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
             )

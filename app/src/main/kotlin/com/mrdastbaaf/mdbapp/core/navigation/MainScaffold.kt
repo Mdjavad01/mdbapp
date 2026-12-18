@@ -1,15 +1,10 @@
 package com.mrdastbaaf.mdbapp.core.navigation
 
+import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.Person
-import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.ShoppingCart
-import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
@@ -23,7 +18,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -41,6 +36,7 @@ import com.mrdastbaaf.mdbapp.features.auth.presentation.session.SessionViewModel
 import com.mrdastbaaf.mdbapp.features.catalogue.presentation.CatalogueScreen
 import com.mrdastbaaf.mdbapp.features.catalogue.presentation.CatalogueViewModel
 import com.mrdastbaaf.mdbapp.features.home.presentation.HomeViewModel
+import com.mrdastbaaf.mdbapp.features.shop.domain.model.ShopNode
 import com.mrdastbaaf.mdbapp.features.shop.presentation.ShopScreen
 import com.mrdastbaaf.mdbapp.features.shop.presentation.ShopViewModel
 
@@ -55,15 +51,15 @@ import com.mrdastbaaf.mdbapp.features.shop.presentation.ShopViewModel
 enum class MainTab(
     val key: String,
     @StringRes val labelRes: Int,
-    val icon: ImageVector,
+    @DrawableRes val iconRes: Int,
 ) {
-    HOME("home", R.string.nav_home, Icons.Filled.Home),
-    COURSES("catalogue", R.string.nav_courses, Icons.Filled.PlayArrow),
-    SHOP("shop", R.string.nav_shop, Icons.Filled.ShoppingCart),
+    HOME("home", R.string.nav_home, R.drawable.ic_home),
+    COURSES("catalogue", R.string.nav_courses, R.drawable.ic_book_open),
+    SHOP("shop", R.string.nav_shop, R.drawable.ic_shopping_bag),
     // v1.7.6: داک وب از ۱.۸.۳ پنج آیتم دارد (خانه، دوره‌ها، فروشگاه، عضویت،
     // داشبورد) — این تب همان «عضویت» است تا دو داک دقیقاً یکی باشند.
-    MEMBERSHIP("membership", R.string.nav_membership, Icons.Filled.Star),
-    ACCOUNT("dashboard", R.string.nav_account, Icons.Filled.Person),
+    MEMBERSHIP("membership", R.string.nav_membership, R.drawable.ic_crown),
+    ACCOUNT("dashboard", R.string.nav_account, R.drawable.ic_user),
     ;
 
     companion object {
@@ -119,6 +115,10 @@ fun MainScaffold(
     val shell: AppShellViewModel = hiltViewModel()
     val config by shell.config.collectAsStateWithLifecycle()
     val tabs = remember(config) { MainTab.visibleIn(config) }
+    // v1.7.8 — one shop ViewModel for the whole shell: the home rail's category
+    // chips open a category in the shop tab, which only works if the tab and the
+    // home screen talk to the same instance.
+    val shopViewModel: ShopViewModel = hiltViewModel()
 
     var tab by rememberSaveable { mutableStateOf(MainTab.HOME) }
 
@@ -137,7 +137,7 @@ fun MainScaffold(
                         selected = tab == entry,
                         onClick = { tab = entry },
                         icon = {
-                            Icon(imageVector = entry.icon, contentDescription = null)
+                            Icon(painter = painterResource(entry.iconRes), contentDescription = null)
                         },
                         label = { Text(stringResource(entry.labelRes)) },
                     )
@@ -162,11 +162,17 @@ fun MainScaffold(
                     // not on screen.
                     onBrowseCourses = { if (MainTab.COURSES in tabs) tab = MainTab.COURSES },
                     onOpenShop = { if (MainTab.SHOP in tabs) tab = MainTab.SHOP },
+                    onOpenShopCategory = { node ->
+                        if (MainTab.SHOP in tabs) {
+                            shopViewModel.openRoot(node)
+                            tab = MainTab.SHOP
+                        }
+                    },
                     onOpenPlans = onOpenPlans,
                 )
 
                 MainTab.COURSES -> CatalogueRoute(onOpenCourse = onOpenCourse)
-                MainTab.SHOP -> ShopRoute(onOpenProduct = onOpenProduct)
+                MainTab.SHOP -> ShopRoute(viewModel = shopViewModel, onOpenProduct = onOpenProduct)
                 MainTab.MEMBERSHIP -> PlansScreen(
                     onBack = { tab = MainTab.ACCOUNT },
                     onBuyPlan = onBuyPlan,
@@ -190,6 +196,7 @@ private fun HomeRoute(
     onOpenProduct: (Int) -> Unit,
     onBrowseCourses: () -> Unit,
     onOpenShop: () -> Unit,
+    onOpenShopCategory: (ShopNode) -> Unit,
     onOpenPlans: () -> Unit,
 ) {
     val viewModel: HomeContentViewModel = hiltViewModel()
@@ -206,6 +213,7 @@ private fun HomeRoute(
         onOpenProduct = onOpenProduct,
         onBrowseCourses = onBrowseCourses,
         onOpenShop = onOpenShop,
+        onOpenShopCategory = onOpenShopCategory,
         onOpenPlans = onOpenPlans,
     )
 }
@@ -221,7 +229,6 @@ private fun CatalogueRoute(onOpenCourse: (Int) -> Unit) {
         isOffline = isOffline,
         onModeSelected = viewModel::selectMode,
         onQueryChange = viewModel::setQuery,
-        onLevelSelected = viewModel::setLevel,
         onClearFilters = viewModel::clearFilters,
         onRetry = viewModel::refresh,
         onOpenCourse = onOpenCourse,
@@ -229,8 +236,7 @@ private fun CatalogueRoute(onOpenCourse: (Int) -> Unit) {
 }
 
 @Composable
-private fun ShopRoute(onOpenProduct: (Int) -> Unit) {
-    val viewModel: ShopViewModel = hiltViewModel()
+private fun ShopRoute(viewModel: ShopViewModel, onOpenProduct: (Int) -> Unit) {
     val menu by viewModel.menu.collectAsStateWithLifecycle()
     val path by viewModel.path.collectAsStateWithLifecycle()
     val page by viewModel.page.collectAsStateWithLifecycle()
@@ -245,6 +251,7 @@ private fun ShopRoute(onOpenProduct: (Int) -> Unit) {
         isOffline = isOffline,
         onRetry = viewModel::retry,
         onOpen = viewModel::open,
+        onOpenChild = viewModel::openChild,
         onBack = viewModel::back,
         onJumpTo = viewModel::jumpTo,
         onLoadMore = viewModel::loadMore,

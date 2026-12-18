@@ -4,7 +4,7 @@
  */
 
 import React from 'react';
-import { Home, BookOpen, ShoppingBag, Crown, User, Menu } from 'lucide-react';
+import { Home, BookOpen, ShoppingBag, Crown, User, Menu } from '../icons/Iconsax';
 import { UserRole, AppUiDockItem } from '../../types';
 
 interface BottomNavProps {

@@ -23,6 +23,9 @@ retrofitKotlinxConverter = "1.0.0"
 media3 = "1.5.1"
 datastore = "1.1.1"
 coil = "2.7.0"
+# v1.7.8 — SMS Retriever (OTP auto-fill). Play services only; a device without
+# Play services fails the task quietly and the user types the code.
+playServicesAuthPhone = "18.1.0"
 
 junit = "4.13.2"
 mockk = "1.13.13"
@@ -79,6 +82,9 @@ media3-session = { module = "androidx.media3:media3-session", version.ref = "med
 # --- Storage / images ---
 androidx-datastore-preferences = { module = "androidx.datastore:datastore-preferences", version.ref = "datastore" }
 coil-compose = { module = "io.coil-kt:coil-compose", version.ref = "coil" }
+
+# --- Play services (SMS Retriever) ---
+play-services-auth-api-phone = { module = "com.google.android.gms:play-services-auth-api-phone", version.ref = "playServicesAuthPhone" }
 
 # --- Tests ---
 junit = { module = "junit:junit", version.ref = "junit" }

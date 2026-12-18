@@ -4,7 +4,7 @@
  */
 
 import React, { useState, useEffect, useCallback } from 'react';
-import { ArrowRight, Calendar, BookOpen, Lock, LogIn, Crown } from 'lucide-react';
+import { ArrowRight, Calendar, BookOpen, Lock, LogIn, Crown } from '../components/icons/Iconsax';
 import { EditorialPage } from '../types';
 import { adminService } from '../services/adminService';
 import { appPagesService } from '../services/appPagesService';

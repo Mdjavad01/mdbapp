@@ -4,7 +4,7 @@
  */
 
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
-import { Crown, CheckCircle, HelpCircle, ArrowLeft, AlertCircle, RefreshCw } from 'lucide-react';
+import { Crown, CheckCircle, HelpCircle, ArrowLeft, AlertCircle, RefreshCw } from '../components/icons/Iconsax';
 import { MembershipPlan, UserProfile } from '../types';
 import { membershipService, planDurationToDays } from '../services/membershipService';
 import { formatJalali, daysUntil, formatToman } from '../utils/format';

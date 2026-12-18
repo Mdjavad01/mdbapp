@@ -4,19 +4,7 @@
  */
 
 import React, { useState, useEffect, useCallback } from 'react';
-import {
-  ArrowRight,
-  Clock,
-  BookOpen,
-  Lock,
-  Play,
-  CheckCircle,
-  Award,
-  Crown,
-  ChevronDown,
-  ShieldAlert,
-  ShoppingBag,
-} from 'lucide-react';
+import { ArrowRight, Clock, BookOpen, Lock, Play, CheckCircle, Award, Crown, ChevronDown, ShieldAlert, ShoppingBag, } from '../components/icons/Iconsax';
 import { Course, Lesson, PaymentGatewayType, UserProfile } from '../types';
 import { courseService } from '../services/courseService';
 import { formatDurationFa } from '../utils/format';
@@ -169,7 +157,7 @@ export const CourseDetailView: React.FC<CourseDetailViewProps> = ({
           <div className="absolute inset-0 bg-gradient-to-t from-stone-950 via-stone-950/40 to-transparent" />
           <div className="absolute bottom-4 right-4 left-4 text-white space-y-2">
             <span className="bg-amber-600/90 text-amber-50 text-[10px] font-bold px-2.5 py-0.5 rounded-full inline-block">
-              {course.category} · سطح {course.level}
+              {course.category}
             </span>
             <h1 className="text-xl sm:text-3xl font-black text-amber-50 leading-tight">
               {course.title}

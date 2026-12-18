@@ -7,7 +7,7 @@
  */
 
 import React from 'react';
-import { X, FileText, Info, BookMarked, HelpCircle, Crown, ShieldCheck } from 'lucide-react';
+import { X, FileText, Info, BookMarked, HelpCircle, Crown, ShieldCheck } from '../icons/Iconsax';
 import { AppPage, UserRole, AppUiGuideItem, AppUiGuideKey } from '../../types';
 import { isRealApiMode } from '../../services/apiClient';
 

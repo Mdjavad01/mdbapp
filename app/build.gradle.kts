@@ -32,8 +32,8 @@ android {
         // versionCode is lower than the installed one, and a same-code reinstall
         // over a build signed with a different key is what produced the
         // "package conflicts with an existing package" error.
-        versionCode = 27
-        versionName = "1.7.7"
+        versionCode = 28
+        versionName = "1.7.8"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
@@ -275,6 +275,12 @@ dependencies {
 
     implementation(libs.androidx.datastore.preferences)
     implementation(libs.coil.compose)
+
+    // v1.7.8 — auto-fill the SMS code without making the user type it.
+    implementation(libs.play.services.auth.api.phone)
+
+    // v1.7.8 — auto-fill the SMS code without making the user type it.
+    implementation(libs.play.services.auth.api.phone)
 
     testImplementation(libs.junit)
     testImplementation(libs.mockk)

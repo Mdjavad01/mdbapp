@@ -4,27 +4,15 @@
  */
 
 import React, { useState, useEffect } from 'react';
-import {
-  Sparkles,
-  ArrowLeft,
-  Crown,
-  BookOpen,
-  CheckCircle,
-  ChevronDown,
-  HeartHandshake,
-  Play,
-  Flame,
-  ShoppingBag,
-  ExternalLink,
-} from 'lucide-react';
+import { Sparkles, ArrowLeft, Crown, BookOpen, CheckCircle, ChevronDown, HeartHandshake, Play, Flame, ShoppingBag, ExternalLink, } from '../components/icons/Iconsax';
 // BUG-52: unused icon imports removed (Award, HelpCircle, Layers). BookOpen
 // stays — it is used by the DEV/BUG-53 featured empty-state card.
-import { Course, HomepageSectionConfig, MembershipPlan, ShopCategory, ShopFeed, ShopProduct, UserProfile, AppUiConfig } from '../types';
+import { Course, HomepageSectionConfig, MembershipPlan, ShopFeed, ShopProduct, ShopTreeNode, UserProfile, AppUiConfig } from '../types';
 import { INITIAL_HOMEPAGE_SECTIONS } from '../data/mockData';
 import { adminService } from '../services/adminService';
 import { courseService } from '../services/courseService';
 import { membershipService } from '../services/membershipService';
-import { shopService } from '../services/shopService';
+import { buildShopTree, shopService } from '../services/shopService';
 import { PWAInstallButton } from '../components/common/PWAInstallButton';
 // v1.5.7: آواتار برند شدهٔ مدرس — عکس قابل‌لود از پیشخوان، فال‌بک حرف اول نام
 import { InstructorAvatar } from '../components/common/InstructorAvatar';
@@ -98,11 +86,12 @@ export const HomeView: React.FC<HomeViewProps> = ({
   const [isPlansLoading, setIsPlansLoading] = useState(true);
   // v1.3.0 — «محصولات» (GET /shop/products): خالی = سکشن محتوایی ندارد
   // v1.4.0 — «محصولات ویژه» (فهرست سطح‌بالای featured در همان پاسخ — سرور قدیمی: [])
-  const [shopCategories, setShopCategories] = useState<ShopCategory[]>([]);
   const [featuredProducts, setFeaturedProducts] = useState<ShopProduct[]>([]);
   const [isShopLoading, setIsShopLoading] = useState(true);
-  // v1.5.0: «انتخاب دسته‌بندی» — چیپ فعال کاروسل محصولات ویژه را فیلتر می‌کند
-  const [selectedShopCat, setSelectedShopCat] = useState<string>('all');
+  // v1.8.6: درخت دسته‌های فروشگاه — چیپ‌های سکشن محصولات به‌جای فیلتر کردن دو
+  // محصول ویژه، کاربر را به همان دسته در صفحهٔ فروشگاه می‌برند (دسترسی مستقیم
+  // به «نخ و نقشه‌ها» و بقیهٔ دسته‌ها).
+  const [shopTree, setShopTree] = useState<ShopTreeNode[]>([]);
   const [expandedFaq, setExpandedFaq] = useState<number | null>(null);
 
   useEffect(() => {
@@ -140,7 +129,6 @@ export const HomeView: React.FC<HomeViewProps> = ({
       .fetchShopProducts()
       .then((feed: ShopFeed) => {
         if (!stale) {
-          setShopCategories(feed.categories);
           setFeaturedProducts(feed.featured);
           setIsShopLoading(false);
         }
@@ -148,6 +136,14 @@ export const HomeView: React.FC<HomeViewProps> = ({
       .catch(() => {
         if (!stale) setIsShopLoading(false);
       });
+
+    // v1.8.6: درخت دسته‌ها برای چیپ‌های سکشن محصولات — شکستش ساکت است.
+    shopService
+      .fetchCategories()
+      .then((rows) => {
+        if (!stale) setShopTree(buildShopTree(rows));
+      })
+      .catch(() => undefined);
 
     return () => {
       stale = true;
@@ -391,9 +387,6 @@ export const HomeView: React.FC<HomeViewProps> = ({
                         className="w-full h-full object-cover group-hover:scale-105 transition duration-500"
                         loading="lazy"
                       />
-                      <div className="absolute top-2.5 right-2.5 bg-black/60 backdrop-blur-xs text-white text-[10px] px-2 py-0.5 rounded-md font-medium">
-                        سطح: {course.level}
-                      </div>
                       <div className="absolute bottom-2.5 left-2.5 bg-amber-900/90 text-amber-200 text-[10px] px-2 py-0.5 rounded-md font-semibold">
                         {course.requiredTier === 'gold'
                           ? 'اشتراک طلایی'
@@ -493,27 +486,9 @@ export const HomeView: React.FC<HomeViewProps> = ({
           const isShopEmpty = !isShopLoading && featuredProducts.length === 0;
           if (isShopEmpty && currentUser?.role !== 'admin') return null;
 
-          // چیپ‌های دسته‌بندی از ضرب featured × categories پاسخِ همین سرور ساخته
-          // می‌شوند (بدون تغییر قرارداد API): محصول چنددسته‌ای زیر همهٔ دسته‌هایش
-          // می‌آید؛ محصول بی‌دسته فقط زیر «همه» دیده می‌شود.
-          const catNamesByProduct = new Map<number, string[]>();
-          shopCategories.forEach((cat) => {
-            cat.products.forEach((p) => {
-              const names = catNamesByProduct.get(p.id) ?? [];
-              if (!names.includes(cat.name)) names.push(cat.name);
-              catNamesByProduct.set(p.id, names);
-            });
-          });
-          const shopCatNames: string[] = [];
-          featuredProducts.forEach((p) => {
-            (catNamesByProduct.get(p.id) ?? []).forEach((n) => {
-              if (!shopCatNames.includes(n)) shopCatNames.push(n);
-            });
-          });
-          const visibleFeatured =
-            selectedShopCat === 'all'
-              ? featuredProducts
-              : featuredProducts.filter((p) => (catNamesByProduct.get(p.id) ?? []).includes(selectedShopCat));
+          // v1.8.6: چیپ‌ها = دسته‌های اصلی فروشگاه (GET /shop/categories). انتخاب
+          // هر چیپ کاربر را به همان دسته در فروشگاه می‌برد؛ «همه» به منوی فروشگاه.
+          const shopRoots = shopTree;
 
           return (
             <section key={sec.id} className="max-w-5xl mx-auto px-4">
@@ -561,27 +536,33 @@ export const HomeView: React.FC<HomeViewProps> = ({
                 <div>
                   {/* v1.5.0: «انتخاب دسته‌بندی» — چیپ‌های فیلتر کاروسل
                       v1.8.5: با CategoryChips (همان قرص‌های اپ) */}
-                  {shopCatNames.length > 0 && (
+                  {shopRoots.length > 0 && (
                     <CategoryChips
-                      ariaLabel="انتخاب دسته‌بندی محصولات"
+                      ariaLabel="دسته‌بندی‌های فروشگاه"
                       className="mb-4"
                       items={[
-                        { key: 'all', label: 'همه' },
-                        ...shopCatNames.map((name) => ({ key: name, label: name })),
+                        { key: 'all', label: 'همه محصولات' },
+                        ...shopRoots.map((node) => ({
+                          key: String(node.category.id),
+                          label: node.category.name,
+                        })),
                       ]}
-                      selectedKey={selectedShopCat}
-                      onSelect={setSelectedShopCat}
+                      selectedKey=""
+                      onSelect={(key) => {
+                        if (key === 'all') onNavigate('shop');
+                        else onNavigate('shop', { shopCategory: Number(key) });
+                      }}
                     />
                   )}
 
                   {/* کاروسل افقی scroll-snap — فقط محصولات ویژه */}
-                  {visibleFeatured.length === 0 ? (
+                  {featuredProducts.length === 0 ? (
                     <div className="snapp-card p-6 text-center text-stone-500 text-xs">
                       محصولی در این دسته‌بندی نیست.
                     </div>
                   ) : (
                     <div className="snapp-rail">
-                      {visibleFeatured.map((p) => {
+                      {featuredProducts.map((p) => {
                         // همان گارد امنیتی configData این فایل — فقط http/https/mailto/tel
                         const safeProductUrl = safeExternalUrl(p.url);
                         const safeImageUrl = safeExternalUrl(p.imageUrl);

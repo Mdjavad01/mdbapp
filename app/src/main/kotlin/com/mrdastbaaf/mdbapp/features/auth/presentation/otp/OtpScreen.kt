@@ -95,6 +95,11 @@ fun OtpScreen(
     val state by viewModel.state.collectAsStateWithLifecycle()
     val keyboard = LocalSoftwareKeyboardController.current
 
+    // v1.7.8 — the code fills itself the moment the SMS lands (SMS Retriever).
+    // A filled code already auto-submits in OtpViewModel.onCodeChange, exactly
+    // as the web's modal auto-verifies when the sixth digit appears.
+    rememberSmsOtpAutoFill { code -> viewModel.onCodeChange(code) }
+
     LaunchedEffect(Unit) {
         viewModel.events.collect { event ->
             when (event) {
@@ -191,6 +196,16 @@ private fun OtpContent(
                             shakeOn = state.errorMessage,
                             onCodeChange = onCodeChange,
                             onSubmit = onSubmit,
+                        )
+
+                        // v1.7.8 — same promise the web's modal makes under its
+                        // boxes: the code fills and verifies itself.
+                        Text(
+                            text = stringResource(R.string.auth_otp_autofill_hint),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier.fillMaxWidth(),
                         )
 
                         if (state.isNewAccount) {

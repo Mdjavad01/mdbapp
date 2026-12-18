@@ -26,8 +26,6 @@ data class CatalogueUiState(
     val mode: CatalogueMode = CatalogueMode.ALL,
     /** v1.7.7 — the search box, matching the web catalogue's. */
     val query: String = "",
-    /** v1.7.7 — the level chip; `null` = every level (the web's `all`). */
-    val level: String? = null,
     val courses: UiState<List<Course>> = UiState.Loading,
 )
 
@@ -41,11 +39,12 @@ data class CatalogueUiState(
  * "show me everything" or "show me what I have" — and switching re-loads rather
  * than filtering client-side, so `owned` can never drift from the server's view.
  *
- * v1.7.7 — search and level are filtered client-side, exactly as the web does
- * (`courseService.getCourses` filters `level` and `searchTerm` on the list it
- * already has, because the API contract has no level parameter). The list is
- * capped at 50 courses by the bridge, so filtering in memory is cheap and the
- * screen never shows a spinner while the user types.
+ * v1.7.7 — search is filtered client-side, exactly as the web does
+ * (`courseService.getCourses` filters `searchTerm` on the list it already has).
+ * v1.7.8 — courses have a single level now, so the level chip is gone; only
+ * the search box remains. The list is capped at 50 courses by the bridge, so
+ * filtering in memory is cheap and the screen never shows a spinner while the
+ * user types.
  */
 @HiltViewModel
 class CatalogueViewModel @Inject constructor(
@@ -85,14 +84,8 @@ class CatalogueViewModel @Inject constructor(
         applyFilters()
     }
 
-    fun setLevel(level: String?) {
-        if (level == _state.value.level) return
-        _state.update { it.copy(level = level) }
-        applyFilters()
-    }
-
     fun clearFilters() {
-        _state.update { it.copy(query = "", level = null) }
+        _state.update { it.copy(query = "") }
         applyFilters()
     }
 
@@ -102,7 +95,7 @@ class CatalogueViewModel @Inject constructor(
         if (!loaded) return
         val current = _state.value
         _state.update {
-            it.copy(courses = UiState.Success(filterCourses(allCourses, current.query, current.level)))
+            it.copy(courses = UiState.Success(filterCourses(allCourses, current.query)))
         }
     }
 
@@ -135,7 +128,7 @@ class CatalogueViewModel @Inject constructor(
                         // the mode and whether a filter is active.
                         current.copy(
                             courses = UiState.Success(
-                                filterCourses(courses, current.query, current.level),
+                                filterCourses(courses, current.query),
                             ),
                         )
                     },
@@ -154,17 +147,13 @@ class CatalogueViewModel @Inject constructor(
     private fun filterCourses(
         courses: List<Course>,
         query: String,
-        level: String?,
     ): List<Course> {
         val q = query.trim()
+        if (q.isEmpty()) return courses
         return courses.filter { course ->
-            val matchesLevel = level == null || course.level == level
-            val matchesQuery = q.isEmpty() ||
-                course.title.contains(q, ignoreCase = true) ||
+            course.title.contains(q, ignoreCase = true) ||
                 course.description.contains(q, ignoreCase = true) ||
-                course.category?.contains(q, ignoreCase = true) == true ||
-                course.level?.contains(q, ignoreCase = true) == true
-            matchesLevel && matchesQuery
+                course.category?.contains(q, ignoreCase = true) == true
         }
     }
 }

@@ -1,5 +1,6 @@
 package com.mrdastbaaf.mdbapp.features.appcontent.presentation
 
+import androidx.annotation.DrawableRes
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -24,13 +25,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Info
-import androidx.compose.material.icons.filled.List
-import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.filled.Menu
-import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -53,8 +47,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -79,6 +73,7 @@ import com.mrdastbaaf.mdbapp.features.appcontent.domain.model.Hero
 import com.mrdastbaaf.mdbapp.features.appcontent.domain.model.Instructor
 import com.mrdastbaaf.mdbapp.features.catalogue.domain.model.Course
 import com.mrdastbaaf.mdbapp.features.shop.domain.model.ShopCatalog
+import com.mrdastbaaf.mdbapp.features.shop.domain.model.ShopNode
 import com.mrdastbaaf.mdbapp.features.shop.domain.model.ShopProduct
 
 /**
@@ -113,6 +108,7 @@ fun HomeScreen(
     onOpenProduct: (Int) -> Unit,
     onBrowseCourses: () -> Unit,
     onOpenShop: () -> Unit,
+    onOpenShopCategory: (ShopNode) -> Unit,
     onOpenPlans: () -> Unit,
 ) {
     var entered by remember { mutableStateOf(false) }
@@ -128,13 +124,13 @@ fun HomeScreen(
                 actions = {
                     IconButton(onClick = { showMenu = true }) {
                         Icon(
-                            imageVector = Icons.Filled.Menu,
+                            painter = painterResource(R.drawable.ic_menu),
                             contentDescription = stringResource(R.string.home_menu_open),
                         )
                     }
                     IconButton(onClick = onRetry) {
                         Icon(
-                            imageVector = Icons.Filled.Refresh,
+                            painter = painterResource(R.drawable.ic_refresh),
                             contentDescription = stringResource(R.string.action_retry),
                         )
                     }
@@ -205,7 +201,13 @@ fun HomeScreen(
                         }
                     }
                     item(key = "shop-row") {
-                        ShopRail(shop = shop, onOpenProduct = onOpenProduct)
+                        ShopRail(
+                            shop = shop,
+                            categories = homeState.shopTree,
+                            onOpenProduct = onOpenProduct,
+                            onOpenShop = onOpenShop,
+                            onOpenShopCategory = onOpenShopCategory,
+                        )
                     }
                 }
 
@@ -295,7 +297,7 @@ private fun HomeMenuSheet(
                 )
                 pages.forEach { page ->
                     MenuRow(
-                        icon = Icons.Filled.List,
+                        icon = R.drawable.ic_document_text,
                         label = page.title,
                         badge = if (page.access == "members") {
                             stringResource(R.string.home_menu_members_badge)
@@ -312,7 +314,7 @@ private fun HomeMenuSheet(
 
 @Composable
 private fun MenuRow(
-    icon: ImageVector,
+    @DrawableRes icon: Int,
     label: String,
     badge: String?,
     onClick: () -> Unit,
@@ -327,7 +329,7 @@ private fun MenuRow(
         horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
     ) {
         Icon(
-            imageVector = icon,
+            painter = painterResource(icon),
             contentDescription = null,
             tint = MaterialTheme.colorScheme.primary,
             modifier = Modifier.size(20.dp),
@@ -357,11 +359,12 @@ private fun MenuRow(
     }
 }
 
-private fun guideIcon(key: String): ImageVector = when (key) {
-    "membership" -> Icons.Filled.Star
-    "guide-membership" -> Icons.Filled.Lock
-    "faq" -> Icons.Filled.List
-    else -> Icons.Filled.Info
+@DrawableRes
+private fun guideIcon(key: String): Int = when (key) {
+    "membership" -> R.drawable.ic_crown
+    "guide-membership" -> R.drawable.ic_lock
+    "faq" -> R.drawable.ic_document_text
+    else -> R.drawable.ic_info
 }
 
 // ── Featured courses rail ───────────────────────────────────────────────────
@@ -438,53 +441,40 @@ private fun FeaturedCourseCard(course: Course, onClick: (() -> Unit)?) {
 // ── Shop rail (the web's physical_products section) ─────────────────────────
 
 @Composable
-private fun ShopRail(shop: ShopCatalog, onOpenProduct: (Int) -> Unit) {
-    val featuredIds = remember(shop.featured) { shop.featured.map { it.id }.toSet() }
-    val categoryNames = remember(shop, featuredIds) {
-        shop.categories
-            .filter { category -> category.products.any { it.id in featuredIds } }
-            .map { it.name }
-            .distinct()
-    }
-    var selectedCategory by remember { mutableStateOf<String?>(null) }
-
-    val visible = remember(shop.featured, selectedCategory) {
-        val selected = selectedCategory
-        if (selected == null) {
-            shop.featured
-        } else {
-            shop.featured.filter { product ->
-                shop.categories.any { category ->
-                    category.name == selected && category.products.any { it.id == product.id }
-                }
-            }
-        }
-    }
-
+private fun ShopRail(
+    shop: ShopCatalog,
+    categories: List<ShopNode>,
+    onOpenProduct: (Int) -> Unit,
+    onOpenShop: () -> Unit,
+    onOpenShopCategory: (ShopNode) -> Unit,
+) {
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-        if (categoryNames.isNotEmpty()) {
+        // v1.7.8 — the chips are the shop's root categories (GET /shop/categories),
+        // the same row the web renders, and each one opens the shop at that
+        // category instead of filtering two or three featured products.
+        if (categories.isNotEmpty()) {
             LazyRow(
                 contentPadding = PaddingValues(horizontal = Spacing.md),
                 horizontalArrangement = Arrangement.spacedBy(Spacing.xs),
             ) {
-                item(key = "all") {
+                item(key = all) {
                     SnappChip(
                         text = stringResource(R.string.shop_all_chip),
-                        selected = selectedCategory == null,
-                        onClick = { selectedCategory = null },
+                        selected = false,
+                        onClick = onOpenShop,
                     )
                 }
-                items(items = categoryNames, key = { it }) { name ->
+                items(items = categories, key = { it.category.id }) { node ->
                     SnappChip(
-                        text = name,
-                        selected = selectedCategory == name,
-                        onClick = { selectedCategory = name },
+                        text = node.category.name,
+                        selected = false,
+                        onClick = { onOpenShopCategory(node) },
                     )
                 }
             }
         }
 
-        if (visible.isEmpty()) {
+        if (shop.featured.isEmpty()) {
             Text(
                 text = stringResource(R.string.shop_cat_empty),
                 style = MaterialTheme.typography.bodySmall,
@@ -496,7 +486,7 @@ private fun ShopRail(shop: ShopCatalog, onOpenProduct: (Int) -> Unit) {
                 contentPadding = PaddingValues(horizontal = Spacing.md),
                 horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
             ) {
-                itemsIndexed(items = visible, key = { _, product -> product.id }) { _, product ->
+                itemsIndexed(items = shop.featured, key = { _, product -> product.id }) { _, product ->
                     ShopProductCard(
                         product = product,
                         onClick = { onOpenProduct(product.id) },

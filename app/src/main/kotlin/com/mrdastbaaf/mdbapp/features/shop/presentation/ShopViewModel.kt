@@ -75,6 +75,24 @@ class ShopViewModel @Inject constructor(
         loadPage(node.category.id, 1, reset = true)
     }
 
+    /**
+     * v1.7.8 — opens a category as the first level, whatever the shop was showing.
+     *
+     * The home page's category chips land here: the user tapped «نخ و نقشه‌ها» on
+     * the home rail, so the shop must open at that node rather than append it to
+     * wherever they left the shop last time.
+     */
+    fun openRoot(node: ShopNode) {
+        _path.value = listOf(node)
+        loadPage(node.category.id, 1, reset = true)
+    }
+
+    /** v1.7.8 — opens a child straight from the menu card, keeping the parent in the breadcrumb. */
+    fun openChild(parent: ShopNode, child: ShopNode) {
+        _path.value = listOf(parent, child)
+        loadPage(child.category.id, 1, reset = true)
+    }
+
     /** One level up. Called by the app bar and by the system back gesture. */
     fun back() {
         val current = _path.value

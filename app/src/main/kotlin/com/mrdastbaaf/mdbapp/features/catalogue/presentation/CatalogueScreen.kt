@@ -17,14 +17,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -38,6 +32,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -49,15 +44,11 @@ import com.mrdastbaaf.mdbapp.R
 import com.mrdastbaaf.mdbapp.core.ui.component.AsyncStateView
 import com.mrdastbaaf.mdbapp.core.ui.component.BrandTopAppBar
 import com.mrdastbaaf.mdbapp.core.ui.component.SnappCard
-import com.mrdastbaaf.mdbapp.core.ui.component.SnappChip
 import com.mrdastbaaf.mdbapp.core.ui.state.UiState
 import com.mrdastbaaf.mdbapp.core.ui.theme.MdbTheme
 import com.mrdastbaaf.mdbapp.core.ui.theme.Spacing
 import com.mrdastbaaf.mdbapp.core.util.PersianFormat
 import com.mrdastbaaf.mdbapp.features.catalogue.domain.model.Course
-
-/** The levels the bridge reports; anything else falls under «همه سطوح». */
-private val LEVELS = listOf("مقدماتی", "متوسط", "پیشرفته")
 
 /**
  * The course list.
@@ -66,10 +57,9 @@ private val LEVELS = listOf("مقدماتی", "متوسط", "پیشرفته")
  * and a segmented control says "one of these two" without the extra chrome two
  * separate chips carry.
  *
- * v1.7.7 — the web's catalogue also has a search box and a level chip row, and
- * its cards are the same row cards this screen draws (thumbnail, title, meta,
- * price, chevron). Both clients now show the same three things in the same
- * order: search, level chips, results.
+ * v1.7.7 — the web's catalogue also has a search box, and its cards are the
+ * same row cards this screen draws (thumbnail, title, meta, price, chevron).
+ * v1.7.8 — courses have one level, so the level chips are gone on both clients:/n * both show search, then results.
  */
 @Composable
 fun CatalogueScreen(
@@ -77,7 +67,6 @@ fun CatalogueScreen(
     isOffline: Boolean,
     onModeSelected: (CatalogueMode) -> Unit,
     onQueryChange: (String) -> Unit,
-    onLevelSelected: (String?) -> Unit,
     onClearFilters: () -> Unit,
     onRetry: () -> Unit,
     onOpenCourse: (Int) -> Unit,
@@ -89,7 +78,7 @@ fun CatalogueScreen(
                 actions = {
                     IconButton(onClick = onRetry) {
                         Icon(
-                            imageVector = Icons.Filled.Refresh,
+                            painter = painterResource(R.drawable.ic_refresh),
                             contentDescription = stringResource(R.string.action_retry),
                         )
                     }
@@ -108,11 +97,9 @@ fun CatalogueScreen(
                 onSelect = onModeSelected,
             )
 
-            SearchAndFilter(
+            SearchBox(
                 query = state.query,
-                level = state.level,
                 onQueryChange = onQueryChange,
-                onLevelSelected = onLevelSelected,
             )
 
             AsyncStateView(
@@ -130,7 +117,7 @@ fun CatalogueScreen(
                 if (courses.isEmpty()) {
                     EmptyResult(
                         mode = state.mode,
-                        filtered = state.query.isNotBlank() || state.level != null,
+                        filtered = state.query.isNotBlank(),
                         onClearFilters = onClearFilters,
                     )
                 } else {
@@ -235,13 +222,11 @@ private fun RowScope.Segment(
     }
 }
 
-/** The search box and level chips — the same two controls the web catalogue has. */
+/** The search box — the only control the catalogue has (v1.7.8: no levels). */
 @Composable
-private fun SearchAndFilter(
+private fun SearchBox(
     query: String,
-    level: String?,
     onQueryChange: (String) -> Unit,
-    onLevelSelected: (String?) -> Unit,
 ) {
     Column(
         modifier = Modifier
@@ -264,7 +249,7 @@ private fun SearchAndFilter(
             },
             leadingIcon = {
                 Icon(
-                    imageVector = Icons.Filled.Search,
+                    painter = painterResource(R.drawable.ic_search),
                     contentDescription = null,
                 )
             },
@@ -272,7 +257,7 @@ private fun SearchAndFilter(
                 {
                     IconButton(onClick = { onQueryChange("") }) {
                         Icon(
-                            imageVector = Icons.Filled.Close,
+                            painter = painterResource(R.drawable.ic_close),
                             contentDescription = stringResource(R.string.catalogue_search_clear),
                         )
                     }
@@ -282,25 +267,6 @@ private fun SearchAndFilter(
             },
             textStyle = MaterialTheme.typography.bodyMedium,
         )
-
-        LazyRow(
-            horizontalArrangement = Arrangement.spacedBy(Spacing.xs),
-        ) {
-            item(key = "all") {
-                SnappChip(
-                    text = stringResource(R.string.catalogue_level_all),
-                    selected = level == null,
-                    onClick = { onLevelSelected(null) },
-                )
-            }
-            items(items = LEVELS, key = { it }) { lvl ->
-                SnappChip(
-                    text = lvl,
-                    selected = level == lvl,
-                    onClick = { onLevelSelected(lvl) },
-                )
-            }
-        }
     }
 }
 
@@ -411,7 +377,7 @@ private fun CourseCard(course: Course, onClick: (() -> Unit)?) {
             }
 
             Icon(
-                imageVector = Icons.AutoMirrored.Filled.KeyboardArrowLeft,
+                painter = painterResource(R.drawable.ic_chevron_left),
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
             )
@@ -501,9 +467,8 @@ private fun PriceLabel(course: Course) {
     )
 }
 
-/** `مقدماتی • ۸ ساعت` — whichever parts the server actually supplied. */
+/** `دوره‌های آموزشی • ۸ ساعت` — whichever parts the server actually supplied. */
 private fun courseMeta(course: Course): String = buildList {
-    course.level?.let(::add)
     course.category?.let(::add)
     if (course.durationMinutes > 0) {
         add(PersianFormat.formatDurationMinutes(course.durationMinutes))
@@ -555,7 +520,6 @@ private fun CataloguePreview() {
             isOffline = false,
             onModeSelected = {},
             onQueryChange = {},
-            onLevelSelected = {},
             onClearFilters = {},
             onRetry = {},
             onOpenCourse = {},

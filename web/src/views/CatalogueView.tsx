@@ -1,17 +1,15 @@
 /**
  * @file views/CatalogueView.tsx
- * @description Course catalogue view with search, level filters, and access status badges
+ * @description Course catalogue view with search and access status badges
  */
 
 import React, { useState, useEffect, useRef } from 'react';
-import { Search, BookOpen, Clock, Play, X, AlertTriangle, Sparkles, ChevronLeft } from 'lucide-react';
+import { Search, BookOpen, Clock, Play, X, AlertTriangle, Sparkles, ChevronLeft } from '../components/icons/Iconsax';
 import { Course, CourseCategory, UserProfile } from '../types';
 import { courseService } from '../services/courseService';
 import { membershipService } from '../services/membershipService';
 import { isRealApiMode } from '../services/apiClient';
 import { useOnlineRefetch } from '../hooks/useOnlineRefetch';
-// v1.5.7: آواتار برند شدهٔ مدرس — عکس قابل‌لود از پیشخوان، فال‌بک حرف اول نام
-import { CategoryChips } from '../components/common/CategoryChips';
 
 interface CatalogueViewProps {
   initialCategory?: CourseCategory | 'all';
@@ -29,7 +27,6 @@ export const CatalogueView: React.FC<CatalogueViewProps> = ({
   const [courses, setCourses] = useState<Course[]>([]);
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<CourseCategory | 'all'>(initialCategory);
-  const [selectedLevel, setSelectedLevel] = useState<string>('all');
   const [isLoading, setIsLoading] = useState(true);
   // BUG-42: explicit error state + retry tick (the old effect had no catch →
   // an rejected getCourses left the spinner spinning forever)
@@ -41,7 +38,6 @@ export const CatalogueView: React.FC<CatalogueViewProps> = ({
   // لازم ندارند). selectedCategory فقط برای سازگاری لینک‌های عمیق قدیمی
   // (#/catalogue?cat=…) نگه داشته می‌شود و رابط کاربری ندارد.
 
-  const levels = ['all', 'مقدماتی', 'متوسط', 'پیشرفته'];
 
   // DEV-2 follow-up: keep the address bar in sync when the user switches
   // categories inside the catalogue, so a filtered view is copy/share-able
@@ -72,7 +68,6 @@ export const CatalogueView: React.FC<CatalogueViewProps> = ({
         .getCourses({
           category: selectedCategory,
           searchTerm,
-          level: selectedLevel,
         })
         .then((res) => {
           if (requestSeqRef.current !== myRequest) return; // stale response
@@ -87,7 +82,7 @@ export const CatalogueView: React.FC<CatalogueViewProps> = ({
     }, 300);
 
     return () => window.clearTimeout(timer);
-  }, [selectedCategory, searchTerm, selectedLevel, reloadTick]);
+  }, [selectedCategory, searchTerm, reloadTick]);
 
   // v1.3.0 — بازگشت اتصال → یک refetch بی‌صدا وقتی آخرین بار خطا خورده بود
   // (reloadTick اثر بارگذاری بالا را دوباره می‌چرخاند)
@@ -103,8 +98,8 @@ export const CatalogueView: React.FC<CatalogueViewProps> = ({
         </p>
       </div>
 
-      {/* Filter and Search Bar — v1.8.5: همان ظاهر «اسنپ‌ساخت» (کارت + قرص‌ها) */}
-      <div className="snapp-card p-4 space-y-3">
+      {/* Search Bar — v1.8.6: تنها فیلترِ کاتالوگ جستجو است (سطح آموزشی حذف شد) */}
+      <div className="snapp-card p-4">
         {/* Search Input */}
         <div className="relative">
           <input
@@ -124,19 +119,6 @@ export const CatalogueView: React.FC<CatalogueViewProps> = ({
               <X className="w-4 h-4" />
             </button>
           )}
-        </div>
-
-        {/* Level Filter — v1.8.5: CategoryChips (همان چیپ اپ) */}
-        <div className="pt-1 border-t border-stone-100">
-          <CategoryChips
-            ariaLabel="فیلتر سطح آموزشی"
-            items={levels.map((lvl) => ({
-              key: lvl,
-              label: lvl === 'all' ? 'همه سطوح' : lvl,
-            }))}
-            selectedKey={selectedLevel}
-            onSelect={setSelectedLevel}
-          />
         </div>
       </div>
 
@@ -163,12 +145,11 @@ export const CatalogueView: React.FC<CatalogueViewProps> = ({
         <div className="snapp-card p-12 text-center text-stone-500 space-y-3">
           <BookOpen className="w-12 h-12 text-stone-300 mx-auto" />
           <h3 className="font-bold text-sm text-stone-800">هیچ دوره‌ای با این مشخصات یافت نشد</h3>
-          <p className="text-xs text-stone-500">عبارت جستجو یا فیلتر سطح آموزشی را تغییر دهید.</p>
+          <p className="text-xs text-stone-500">عبارت جستجو را تغییر دهید یا فیلترها را پاک کنید.</p>
           <button
             onClick={() => {
               setSearchTerm('');
               setSelectedCategory('all');
-              setSelectedLevel('all');
             }}
             className="text-xs text-amber-800 font-semibold underline"
           >
@@ -259,7 +240,7 @@ export const CatalogueView: React.FC<CatalogueViewProps> = ({
                       {course.title}
                     </h3>
                     <p className="text-[11px] text-stone-500 mt-1 line-clamp-1">
-                      {[course.level, course.category].filter(Boolean).join(' • ')}
+                      {course.category}
                       {course.totalDurationHours > 0 && (
                         <span className="inline-flex items-center gap-1 mr-1">
                           <Clock className="w-3 h-3 text-stone-400" />

@@ -13,6 +13,8 @@ import com.mrdastbaaf.mdbapp.features.appcontent.domain.repository.AppContentRep
 import com.mrdastbaaf.mdbapp.features.catalogue.domain.model.Course
 import com.mrdastbaaf.mdbapp.features.catalogue.domain.repository.CatalogueRepository
 import com.mrdastbaaf.mdbapp.features.shop.domain.model.ShopCatalog
+import com.mrdastbaaf.mdbapp.features.shop.domain.model.ShopNode
+import com.mrdastbaaf.mdbapp.features.shop.domain.model.buildShopMenu
 import com.mrdastbaaf.mdbapp.features.shop.domain.repository.ShopRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -39,6 +41,8 @@ data class HomeUiState(
     val shopSubtitle: String? = null,
     val shopEnabled: Boolean = true,
     val shop: ShopCatalog? = null,
+    /** v1.7.8 — root categories of the shop, for the home rail's category chips. */
+    val shopTree: List<ShopNode> = emptyList(),
 )
 
 /**
@@ -91,6 +95,13 @@ class HomeViewModel @Inject constructor(
             // v1.7.7 — the shop rail degrades silently: a home without products is
             // still a working home, and a shop failure must not blank the hero.
             val shopCatalog = if (config.shopEnabled) shop.catalog().getOrNull() else null
+            // v1.7.8 — the shop's root categories: the home rail uses them as
+            // shortcuts into the shop. Degrades silently like the rail itself.
+            val shopTree = if (config.shopEnabled) {
+                shop.categories().getOrNull()?.let(::buildShopMenu).orEmpty()
+            } else {
+                emptyList()
+            }
 
             // The panel's curated ids win. When the owner has not curated
             // anything the row falls back to the catalogue order, so the section
@@ -116,6 +127,7 @@ class HomeViewModel @Inject constructor(
                     shopSubtitle = config.shopSubtitle,
                     shopEnabled = config.shopEnabled,
                     shop = shopCatalog,
+                    shopTree = shopTree,
                 ),
             )
         }

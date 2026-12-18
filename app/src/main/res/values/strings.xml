@@ -47,6 +47,7 @@
     <string name="auth_request_code">دریافت کد تأیید</string>
     <string name="auth_otp_label">کد تأیید</string>
     <string name="auth_otp_hint">کد ۶ رقمی پیامک‌شده</string>
+    <string name="auth_otp_autofill_hint">کد به‌محض رسیدن پیامک خودکار پر و تأیید می‌شود.</string>
     <string name="auth_otp_sent_to">کد تأیید به شمارهٔ %1$s ارسال شد.</string>
     <string name="auth_otp_incomplete">کد تأیید باید ۶ رقم باشد.</string>
     <string name="auth_verify">ورود</string>
@@ -119,8 +120,6 @@
     <!-- v1.7.7: جستجو و فیلتر سطح — هم‌تراز با کاتالوگ وب -->
     <string name="catalogue_search_hint">جستجو بر اساس نام دوره، تکنیک، یا نام استاد…</string>
     <string name="catalogue_search_clear">پاک کردن جستجو</string>
-    <string name="catalogue_level_filter">فیلتر سطح آموزشی</string>
-    <string name="catalogue_level_all">همه سطوح</string>
     <string name="catalogue_results_count">%1$s دوره یافت شد</string>
     <string name="catalogue_empty_filter">هیچ دوره‌ای با این مشخصات یافت نشد</string>
     <string name="catalogue_clear_filters">پاک کردن فیلترها</string>

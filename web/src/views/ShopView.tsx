@@ -16,7 +16,7 @@
  */
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ChevronLeft, ExternalLink, PackageSearch, ShoppingBag } from 'lucide-react';
+import { ChevronLeft, ExternalLink, PackageSearch, ShoppingBag } from '../components/icons/Iconsax';
 import { ShopPage, ShopProduct, ShopTreeNode } from '../types';
 import { buildShopTree, findShopPath, SHOP_PAGE_SIZE, shopService } from '../services/shopService';
 import { formatToman } from '../utils/format';
@@ -166,10 +166,10 @@ export const ShopView: React.FC<ShopViewProps> = ({
         <div className="space-y-1">
           <h1 className="text-xl sm:text-2xl font-black text-amber-950 flex items-center gap-2">
             <ShoppingBag className="w-5 h-5 text-amber-800" />
-            <span>فروشگاه دست‌بافت‌ها</span>
+            <span>فروشگاه مستر دستباف</span>
           </h1>
           <p className="text-xs sm:text-sm text-stone-600">
-            آثار دست‌ساز کارگاه مستر دستباف — یک دسته را انتخاب کنید.
+            محصولات دست‌ساز، ابزار و مواد اولیهٔ هنرهای دستی — یک دسته را انتخاب کنید.
           </p>
         </div>
 
@@ -183,22 +183,39 @@ export const ShopView: React.FC<ShopViewProps> = ({
         >
           <div className="space-y-2.5">
             {tree.map((node) => (
-              <button
-                key={node.category.id}
-                type="button"
-                onClick={() => open(node)}
-                className="snapp-card w-full text-right p-4 flex items-center justify-between gap-3"
-              >
-                <div className="min-w-0">
-                  <p className="font-bold text-sm text-stone-900 truncate">{node.category.name}</p>
-                  <p className="text-[11px] text-stone-500 mt-0.5">
-                    {node.children.length > 0
-                      ? `${faNum(node.children.length)} زیردسته · ${faNum(node.count)} محصول`
-                      : `${faNum(node.count)} محصول`}
-                  </p>
-                </div>
-                <ChevronLeft className="w-4 h-4 text-stone-400 shrink-0" />
-              </button>
+              // v1.8.6: زیردسته‌ها همان‌جا روی کارت دیده می‌شوند — «نخ و نقشه‌ها»
+              // زیر «مواد اولیه» پنهان نمی‌ماند و با یک ضربه باز می‌شود.
+              <div key={node.category.id} className="snapp-card p-3 space-y-2">
+                <button
+                  type="button"
+                  onClick={() => open(node)}
+                  className="w-full text-right p-1 flex items-center justify-between gap-3"
+                >
+                  <div className="min-w-0">
+                    <p className="font-bold text-sm text-stone-900 truncate">{node.category.name}</p>
+                    <p className="text-[11px] text-stone-500 mt-0.5">
+                      {node.children.length > 0
+                        ? `${faNum(node.children.length)} زیردسته · ${faNum(node.count)} محصول`
+                        : `${faNum(node.count)} محصول`}
+                    </p>
+                  </div>
+                  <ChevronLeft className="w-4 h-4 text-stone-400 shrink-0" />
+                </button>
+                {node.children.length > 0 && (
+                  <div className="snapp-rail">
+                    {node.children.map((child) => (
+                      <button
+                        key={child.category.id}
+                        type="button"
+                        onClick={() => setPath([node, child])}
+                        className="snapp-chip"
+                      >
+                        {child.category.name} ({faNum(child.count)})
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
             ))}
           </div>
         </AsyncState>

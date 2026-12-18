@@ -324,10 +324,7 @@ export const courseService = {
         auth: !!getStoredAuthToken(),
       });
       const courses = (Array.isArray(data) ? data : []).map((c) => normalizeApiCourse(c));
-      // فیلتر سطح (level) در قرارداد API نیست — مثل دمو سمت کلاینت اعمال می‌شود.
-      if (filters?.level && filters.level !== 'all') {
-        return courses.filter((c) => c.level === filters.level);
-      }
+      // v1.8.6: دوره‌ها یک سطح دارند — فیلتر level حذف شد.
       return courses;
     }
 
@@ -346,10 +343,6 @@ export const courseService = {
           c.shortDescription.toLowerCase().includes(q) ||
           c.instructorName.toLowerCase().includes(q)
       );
-    }
-
-    if (filters?.level && filters.level !== 'all') {
-      result = result.filter((c) => c.level === filters.level);
     }
 
     return result;

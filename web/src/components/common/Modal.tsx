@@ -4,7 +4,7 @@
  */
 
 import React, { useEffect, useId, useRef } from 'react';
-import { X } from 'lucide-react';
+import { X } from '../icons/Iconsax';
 import { acquireScrollLock } from '../../utils/scrollLock';
 
 // v1.5.7 (گزارش کارفرما «کیبورد روی پاپ‌آپ لاگین می‌افتد»):

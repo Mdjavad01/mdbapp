@@ -9,7 +9,7 @@
  */
 
 import React, { useState, useEffect, useRef } from 'react';
-import { X } from 'lucide-react';
+import { X } from './components/icons/Iconsax';
 import { Course, CourseCategory, Lesson, MembershipPlan, PaymentGatewayType, PaymentOrder, ShopProduct, ShopShippingInfo, UserProfile, AppPage, AppUiConfig } from './types';
 import { authService } from './services/authService';
 import { courseService } from './services/courseService';

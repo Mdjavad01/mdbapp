@@ -14,7 +14,7 @@
  */
 
 import { useEffect } from 'react';
-import { RefreshCw } from 'lucide-react';
+import { RefreshCw } from '../icons/Iconsax';
 // v1.5.1: React flavor of the virtual:pwa-register module (vite-plugin-pwa 2.x);
 // types come from tsconfig "types": ["vite-plugin-pwa/client"].
 import { useRegisterSW } from 'virtual:pwa-register/react';

@@ -8,7 +8,7 @@
  */
 
 import React from 'react';
-import { AlertTriangle, Inbox, RefreshCw } from 'lucide-react';
+import { AlertTriangle, Inbox, RefreshCw } from '../icons/Iconsax';
 
 export type AsyncStatus = 'loading' | 'error' | 'empty' | 'success';
 

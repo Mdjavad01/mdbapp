@@ -18,10 +18,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
@@ -36,6 +32,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -96,7 +93,7 @@ fun CourseDetailScreen(
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                            painter = painterResource(R.drawable.ic_arrow_left),
                             contentDescription = stringResource(R.string.action_back),
                         )
                     }
@@ -332,7 +329,6 @@ private fun CourseHeader(detail: CourseDetail, onStartCourse: () -> Unit) {
         )
 
         Row(horizontalArrangement = Arrangement.spacedBy(Spacing.xs)) {
-            course.level?.let { MetaChip(it) }
             if (course.durationMinutes > 0) {
                 MetaChip(PersianFormat.formatDurationMinutes(course.durationMinutes))
             }
@@ -457,14 +453,14 @@ private fun LessonCard(
 
             if (locked) {
                 Icon(
-                    imageVector = Icons.Filled.Lock,
+                    painter = painterResource(R.drawable.ic_lock),
                     contentDescription = stringResource(R.string.course_detail_locked),
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.size(18.dp),
                 )
             } else {
                 Icon(
-                    imageVector = Icons.Filled.PlayArrow,
+                    painter = painterResource(R.drawable.ic_play),
                     contentDescription = stringResource(R.string.player_title),
                     tint = MaterialTheme.colorScheme.primary,
                 )

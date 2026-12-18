@@ -15,7 +15,7 @@
  */
 
 import React, { useState, useEffect, useRef } from 'react';
-import { Smartphone, KeyRound, ShieldAlert, RefreshCw, ArrowRight } from 'lucide-react';
+import { Smartphone, KeyRound, ShieldAlert, RefreshCw, ArrowRight } from '../icons/Iconsax';
 import { Modal } from '../common/Modal';
 import { authService } from '../../services/authService';
 import { isRealApiMode } from '../../services/apiClient';
@@ -67,6 +67,34 @@ export const PhoneLoginModal: React.FC<PhoneLoginModalProps> = ({
     const next = toEnglishDigits(value).replace(/\D+/g, '').slice(0, OTP_LENGTH);
     setOtp(next);
   };
+
+  // v1.8.6: خودکارپر شدن کد از پیامک — WebOTP API (کروم اندروید). پیامک باید به
+  // شکل «... @app.mrdastbaaf.com #123456» تمام شود؛ اگر نبود، درخواست بی‌صدا
+  // شکست می‌خورد و کاربر همان‌طور دستی تایپ می‌کند. هیچ خطایی به کاربر نشان
+  // داده نمی‌شود.
+  useEffect(() => {
+    if (step !== 'otp' || !isRealApiMode) return;
+    const nav = navigator as Navigator & {
+      credentials?: { get(opts: any): Promise<any> };
+    };
+    if (typeof window === 'undefined' || !('OTPCredential' in window) || !nav.credentials?.get) {
+      return;
+    }
+    const controller = new AbortController();
+    let cancelled = false;
+    nav.credentials
+      .get({ otp: { transport: ['sms'] }, signal: controller.signal })
+      .then((credential: any) => {
+        if (cancelled) return;
+        const code = toEnglishDigits(String(credential?.code ?? '')).replace(/\D+/g, '');
+        if (code.length === OTP_LENGTH) setOtp(code);
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+      controller.abort();
+    };
+  }, [step]);
 
   useEffect(() => {
     if (step === 'otp' && otp.length === OTP_LENGTH && !isLoading) {
@@ -184,7 +212,11 @@ export const PhoneLoginModal: React.FC<PhoneLoginModalProps> = ({
         onClose();
       }}
       title={step === 'phone' ? 'ورود به مستر دستباف' : 'تایید شماره موبایل'}
-      subtitle="احراز هویت پیامکی از طریق سیستم وردپرس و اوتینو"
+      subtitle={
+        step === 'phone'
+          ? 'شمارهٔ موبایل خود را وارد کنید تا کد تأیید برایتان پیامک شود.'
+          : 'کد پیامک‌شده را وارد کنید؛ به‌محض کامل شدن، خودکار تأیید می‌شود.'
+      }
       maxWidth="sm"
       // v1.2.7 (فیکس کارفرما «فرم ورود دیده نمی‌شود»): مودال ورود باید همیشه بالای
       // مودال‌های خرید (Checkout/Transfer/Zibal — z-50 و دیرتر در DOM) بیفتد.
