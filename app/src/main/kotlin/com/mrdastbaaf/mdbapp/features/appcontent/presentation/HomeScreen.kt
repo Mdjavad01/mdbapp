@@ -20,22 +20,28 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
+import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.List
+import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -47,6 +53,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -58,15 +65,21 @@ import com.mrdastbaaf.mdbapp.R
 import com.mrdastbaaf.mdbapp.core.ui.component.AsyncStateView
 import com.mrdastbaaf.mdbapp.core.ui.component.BrandTopAppBar
 import com.mrdastbaaf.mdbapp.core.ui.component.KilimPattern
+import com.mrdastbaaf.mdbapp.core.ui.component.SnappCard
+import com.mrdastbaaf.mdbapp.core.ui.component.SnappChip
+import com.mrdastbaaf.mdbapp.core.ui.component.SnappSectionHeader
 import com.mrdastbaaf.mdbapp.core.ui.state.UiState
 import com.mrdastbaaf.mdbapp.core.ui.theme.BrandGradient
 import com.mrdastbaaf.mdbapp.core.ui.theme.LocalBrand
 import com.mrdastbaaf.mdbapp.core.ui.theme.Spacing
 import com.mrdastbaaf.mdbapp.core.util.PersianFormat
+import com.mrdastbaaf.mdbapp.features.appcontent.domain.model.AppGuide
 import com.mrdastbaaf.mdbapp.features.appcontent.domain.model.AppPage
 import com.mrdastbaaf.mdbapp.features.appcontent.domain.model.Hero
 import com.mrdastbaaf.mdbapp.features.appcontent.domain.model.Instructor
 import com.mrdastbaaf.mdbapp.features.catalogue.domain.model.Course
+import com.mrdastbaaf.mdbapp.features.shop.domain.model.ShopCatalog
+import com.mrdastbaaf.mdbapp.features.shop.domain.model.ShopProduct
 
 /**
  * The landing screen — the one that has to look like the product.
@@ -78,7 +91,17 @@ import com.mrdastbaaf.mdbapp.features.catalogue.domain.model.Course
  *
  * All copy comes from `GET /app-ui`, so the owner can change the headline, the
  * CTAs and the featured list without a release. The layout is fixed.
+ *
+ * v1.7.7 — the page now follows the web section by section:
+ *  - hero (same copy),
+ *  - «دوره‌های برگزیده» as a horizontal snap rail (same as the web's .snapp-rail),
+ *  - «محصولات» as category chips + a product rail (the web's physical_products),
+ *  - the instructor card,
+ *  - and the guide/pages list moved into a bottom-sheet «منو» — the web has had
+ *    that sheet since 1.2.6; the app used to print the pages as a card on the
+ *    home page instead.
  */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HomeScreen(
     state: UiState<HomeUiState>,
@@ -86,17 +109,29 @@ fun HomeScreen(
     onRetry: () -> Unit,
     onOpenCourse: (Int) -> Unit,
     onOpenPage: (String) -> Unit,
+    onOpenGuide: (String) -> Unit,
+    onOpenProduct: (Int) -> Unit,
     onBrowseCourses: () -> Unit,
+    onOpenShop: () -> Unit,
     onOpenPlans: () -> Unit,
 ) {
     var entered by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { entered = true }
+
+    var showMenu by remember { mutableStateOf(false) }
+    val home = (state as? UiState.Success)?.data
 
     Scaffold(
         topBar = {
             BrandTopAppBar(
                 title = stringResource(R.string.home_title),
                 actions = {
+                    IconButton(onClick = { showMenu = true }) {
+                        Icon(
+                            imageVector = Icons.Filled.Menu,
+                            contentDescription = stringResource(R.string.home_menu_open),
+                        )
+                    }
                     IconButton(onClick = onRetry) {
                         Icon(
                             imageVector = Icons.Filled.Refresh,
@@ -116,12 +151,12 @@ fun HomeScreen(
                 .fillMaxSize()
                 .background(MaterialTheme.colorScheme.background)
                 .padding(innerPadding),
-        ) { home ->
+        ) { homeState ->
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
                 contentPadding = PaddingValues(bottom = Spacing.lg),
             ) {
-                home.hero?.let { hero ->
+                homeState.hero?.let { hero ->
                     item(key = "hero") {
                         Reveal(entered, index = 0) {
                             HeroCard(
@@ -133,62 +168,402 @@ fun HomeScreen(
                     }
                 }
 
-                if (home.featured.isNotEmpty()) {
+                if (homeState.featured.isNotEmpty()) {
                     item(key = "featured-title") {
                         Reveal(entered, index = 1) {
-                            SectionHeader(
-                                title = home.featuredTitle
+                            SnappSectionHeader(
+                                title = homeState.featuredTitle
                                     ?: stringResource(R.string.home_featured_fallback),
-                                subtitle = home.featuredSubtitle,
+                                subtitle = homeState.featuredSubtitle,
+                                actionLabel = stringResource(R.string.home_see_all),
+                                onAction = onBrowseCourses,
                             )
                         }
                     }
                     item(key = "featured-row") {
-                        LazyRow(
-                            contentPadding = PaddingValues(horizontal = Spacing.md),
-                            horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
-                        ) {
-                            // Positional keys: the panel's curated id list can
-                            // repeat a course, and a duplicate key is a crash.
-                            itemsIndexed(items = home.featured) { _, course ->
-                                FeaturedCourseCard(
-                                    course = course,
-                                    onClick = { course.productId?.let(onOpenCourse) },
-                                )
-                            }
-                        }
+                        FeaturedRow(
+                            courses = homeState.featured,
+                            onOpenCourse = onOpenCourse,
+                        )
                     }
                 }
 
-                // v1.7.5: the instructor card the web has had since 1.5.7 —
-                // the last piece of the panel's home page the app was missing.
-                home.instructor?.let { instructor ->
-                    item(key = "instructor") {
+                // v1.7.7 — «محصولات»: the web's physical_products section. The
+                // category chips filter the rail by the product's categories,
+                // exactly as the web derives them from featured × categories.
+                val shop = homeState.shop
+                if (homeState.shopEnabled && shop != null && shop.featured.isNotEmpty()) {
+                    item(key = "shop-title") {
                         Reveal(entered, index = 2) {
-                            InstructorCard(instructor)
-                        }
-                    }
-                }
-
-                if (home.pages.isNotEmpty()) {
-                    item(key = "pages-title") {
-                        Reveal(entered, index = 2) {
-                            SectionHeader(
-                                title = stringResource(R.string.home_pages_title),
-                                subtitle = null,
+                            SnappSectionHeader(
+                                title = homeState.shopTitle
+                                    ?: stringResource(R.string.home_shop_fallback),
+                                subtitle = homeState.shopSubtitle,
+                                actionLabel = stringResource(R.string.home_see_all),
+                                onAction = onOpenShop,
                             )
                         }
                     }
-                    item(key = "pages") {
+                    item(key = "shop-row") {
+                        ShopRail(shop = shop, onOpenProduct = onOpenProduct)
+                    }
+                }
+
+                // v1.7.5: the instructor card the web has had since 1.5.7.
+                homeState.instructor?.let { instructor ->
+                    item(key = "instructor") {
                         Reveal(entered, index = 3) {
-                            PagesCard(pages = home.pages, onOpenPage = onOpenPage)
+                            InstructorCard(instructor)
                         }
                     }
                 }
             }
         }
     }
+
+    // v1.7.7 — the «منو» sheet: guides (about us, membership guide, FAQ, plans)
+    // and the site's pages, the same two lists the web's MenuSheet shows.
+    if (showMenu) {
+        HomeMenuSheet(
+            guides = home?.guides.orEmpty(),
+            pages = home?.pages.orEmpty(),
+            onDismiss = { showMenu = false },
+            onOpenGuide = { key ->
+                showMenu = false
+                onOpenGuide(key)
+            },
+            onOpenPage = { pageId ->
+                showMenu = false
+                onOpenPage(pageId)
+            },
+        )
+    }
 }
+
+// ── Menu sheet ──────────────────────────────────────────────────────────────
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun HomeMenuSheet(
+    guides: List<AppGuide>,
+    pages: List<AppPage>,
+    onDismiss: () -> Unit,
+    onOpenGuide: (String) -> Unit,
+    onOpenPage: (String) -> Unit,
+) {
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        containerColor = MaterialTheme.colorScheme.surface,
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(start = Spacing.md, end = Spacing.md, bottom = Spacing.lg),
+            verticalArrangement = Arrangement.spacedBy(Spacing.sm),
+        ) {
+            Text(
+                text = stringResource(R.string.home_menu_title),
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.padding(bottom = Spacing.xs),
+            )
+
+            if (guides.isNotEmpty()) {
+                Text(
+                    text = stringResource(R.string.home_menu_guides),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                guides.forEach { guide ->
+                    MenuRow(
+                        icon = guideIcon(guide.key),
+                        label = guide.label,
+                        badge = null,
+                        onClick = { onOpenGuide(guide.key) },
+                    )
+                }
+            }
+
+            if (pages.isNotEmpty()) {
+                Text(
+                    text = stringResource(R.string.home_menu_pages),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(top = Spacing.xs),
+                )
+                pages.forEach { page ->
+                    MenuRow(
+                        icon = Icons.Filled.List,
+                        label = page.title,
+                        badge = if (page.access == "members") {
+                            stringResource(R.string.home_menu_members_badge)
+                        } else {
+                            null
+                        },
+                        onClick = { onOpenPage(page.id) },
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun MenuRow(
+    icon: ImageVector,
+    label: String,
+    badge: String?,
+    onClick: () -> Unit,
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(16.dp))
+            .clickable(onClick = onClick)
+            .padding(horizontal = Spacing.sm, vertical = Spacing.sm + Spacing.xs),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.size(20.dp),
+        )
+        Text(
+            text = label,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurface,
+            fontWeight = FontWeight.Medium,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f),
+        )
+        if (badge != null) {
+            Text(
+                text = badge,
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.tertiary,
+                fontWeight = FontWeight.Bold,
+                maxLines = 1,
+                modifier = Modifier
+                    .clip(RoundedCornerShape(50))
+                    .background(MaterialTheme.colorScheme.tertiary.copy(alpha = 0.12f))
+                    .padding(horizontal = Spacing.sm, vertical = 2.dp),
+            )
+        }
+    }
+}
+
+private fun guideIcon(key: String): ImageVector = when (key) {
+    "membership" -> Icons.Filled.Star
+    "guide-membership" -> Icons.Filled.Lock
+    "faq" -> Icons.Filled.List
+    else -> Icons.Filled.Info
+}
+
+// ── Featured courses rail ───────────────────────────────────────────────────
+
+@Composable
+private fun FeaturedRow(courses: List<Course>, onOpenCourse: (Int) -> Unit) {
+    LazyRow(
+        contentPadding = PaddingValues(horizontal = Spacing.md),
+        horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
+    ) {
+        // Positional keys: the panel's curated id list can repeat a course, and
+        // a duplicate key is a crash.
+        itemsIndexed(items = courses) { _, course ->
+            FeaturedCourseCard(
+                course = course,
+                onClick = course.productId?.let { id -> { onOpenCourse(id) } },
+            )
+        }
+    }
+}
+
+@Composable
+private fun FeaturedCourseCard(course: Course, onClick: (() -> Unit)?) {
+    SnappCard(
+        modifier = Modifier.width(236.dp),
+        onClick = onClick,
+    ) {
+        Column {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(132.dp)
+                    .background(MaterialTheme.colorScheme.surfaceContainerHighest),
+            ) {
+                course.imageUrl?.let { url ->
+                    AsyncImage(
+                        model = url,
+                        contentDescription = null,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                }
+            }
+
+            Column(
+                modifier = Modifier.padding(Spacing.sm + Spacing.xs),
+                verticalArrangement = Arrangement.spacedBy(Spacing.xs),
+            ) {
+                Text(
+                    text = course.title,
+                    style = MaterialTheme.typography.titleSmall,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    text = when {
+                        course.owned -> stringResource(R.string.catalogue_owned)
+                        course.priceToman == 0L -> stringResource(R.string.catalogue_free)
+                        else -> PersianFormat.formatToman(course.priceToman)
+                    },
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.primary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
+    }
+}
+
+// ── Shop rail (the web's physical_products section) ─────────────────────────
+
+@Composable
+private fun ShopRail(shop: ShopCatalog, onOpenProduct: (Int) -> Unit) {
+    val featuredIds = remember(shop.featured) { shop.featured.map { it.id }.toSet() }
+    val categoryNames = remember(shop, featuredIds) {
+        shop.categories
+            .filter { category -> category.products.any { it.id in featuredIds } }
+            .map { it.name }
+            .distinct()
+    }
+    var selectedCategory by remember { mutableStateOf<String?>(null) }
+
+    val visible = remember(shop.featured, selectedCategory) {
+        val selected = selectedCategory
+        if (selected == null) {
+            shop.featured
+        } else {
+            shop.featured.filter { product ->
+                shop.categories.any { category ->
+                    category.name == selected && category.products.any { it.id == product.id }
+                }
+            }
+        }
+    }
+
+    Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+        if (categoryNames.isNotEmpty()) {
+            LazyRow(
+                contentPadding = PaddingValues(horizontal = Spacing.md),
+                horizontalArrangement = Arrangement.spacedBy(Spacing.xs),
+            ) {
+                item(key = "all") {
+                    SnappChip(
+                        text = stringResource(R.string.shop_all_chip),
+                        selected = selectedCategory == null,
+                        onClick = { selectedCategory = null },
+                    )
+                }
+                items(items = categoryNames, key = { it }) { name ->
+                    SnappChip(
+                        text = name,
+                        selected = selectedCategory == name,
+                        onClick = { selectedCategory = name },
+                    )
+                }
+            }
+        }
+
+        if (visible.isEmpty()) {
+            Text(
+                text = stringResource(R.string.shop_cat_empty),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(horizontal = Spacing.md, vertical = Spacing.sm),
+            )
+        } else {
+            LazyRow(
+                contentPadding = PaddingValues(horizontal = Spacing.md),
+                horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
+            ) {
+                itemsIndexed(items = visible, key = { _, product -> product.id }) { _, product ->
+                    ShopProductCard(
+                        product = product,
+                        onClick = { onOpenProduct(product.id) },
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ShopProductCard(product: ShopProduct, onClick: () -> Unit) {
+    SnappCard(
+        modifier = Modifier.width(148.dp),
+        onClick = onClick,
+    ) {
+        Column {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(148.dp)
+                    .background(MaterialTheme.colorScheme.surfaceContainerHighest),
+                contentAlignment = Alignment.Center,
+            ) {
+                val image = product.imageUrl
+                if (image != null) {
+                    AsyncImage(
+                        model = image,
+                        contentDescription = null,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                } else {
+                    Text(
+                        text = product.title.take(1),
+                        style = MaterialTheme.typography.headlineSmall,
+                        color = MaterialTheme.colorScheme.primary,
+                        fontWeight = FontWeight.Black,
+                    )
+                }
+            }
+
+            Column(
+                modifier = Modifier.padding(Spacing.sm),
+                verticalArrangement = Arrangement.spacedBy(Spacing.xs),
+            ) {
+                Text(
+                    text = product.title,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    text = PersianFormat.formatToman(product.priceToman),
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.primary,
+                    maxLines = 1,
+                )
+            }
+        }
+    }
+}
+
+// ── Instructor ──────────────────────────────────────────────────────────────
 
 /**
  * The teacher, as the panel describes them.
@@ -199,13 +574,10 @@ fun HomeScreen(
  */
 @Composable
 private fun InstructorCard(instructor: Instructor) {
-    Card(
+    SnappCard(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = Spacing.md),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-        ),
     ) {
         Row(
             modifier = Modifier
@@ -412,166 +784,6 @@ private fun HeroCard(
                             )
                         }
                     }
-                }
-            }
-        }
-    }
-}
-
-// ── Sections ────────────────────────────────────────────────────────────────
-
-@Composable
-private fun SectionHeader(title: String, subtitle: String?) {
-    Column(
-        modifier = Modifier.padding(
-            start = Spacing.md,
-            end = Spacing.md,
-            top = Spacing.md,
-            bottom = Spacing.sm,
-        ),
-        verticalArrangement = Arrangement.spacedBy(2.dp),
-    ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(width = 4.dp, height = 16.dp)
-                    .clip(RoundedCornerShape(50))
-                    .background(MaterialTheme.colorScheme.primary),
-            )
-            Text(
-                text = title,
-                style = MaterialTheme.typography.titleSmall,
-                color = MaterialTheme.colorScheme.onBackground,
-                fontWeight = FontWeight.SemiBold,
-            )
-        }
-        if (!subtitle.isNullOrBlank()) {
-            Text(
-                text = subtitle,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(start = 12.dp),
-            )
-        }
-    }
-}
-
-@Composable
-private fun FeaturedCourseCard(course: Course, onClick: () -> Unit) {
-    Card(
-        modifier = Modifier
-            .width(200.dp)
-            .clickable(enabled = course.productId != null, onClick = onClick),
-        shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-        ),
-    ) {
-        Column {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(120.dp)
-                    .background(MaterialTheme.colorScheme.surfaceContainerHighest),
-            ) {
-                course.imageUrl?.let { url ->
-                    AsyncImage(
-                        model = url,
-                        contentDescription = null,
-                        contentScale = ContentScale.Crop,
-                        modifier = Modifier.fillMaxSize(),
-                    )
-                }
-            }
-
-            Column(
-                modifier = Modifier.padding(Spacing.sm),
-                verticalArrangement = Arrangement.spacedBy(Spacing.xs),
-            ) {
-                Text(
-                    text = course.title,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    fontWeight = FontWeight.Medium,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                Text(
-                    text = if (course.owned) {
-                        stringResource(R.string.catalogue_owned)
-                    } else {
-                        PersianFormat.formatToman(course.priceToman)
-                    },
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.primary,
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun PagesCard(pages: List<AppPage>, onOpenPage: (String) -> Unit) {
-    Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = Spacing.md),
-        shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-        ),
-    ) {
-        Column {
-            pages.forEachIndexed { index, page ->
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable { onOpenPage(page.id) }
-                        .padding(horizontal = Spacing.md, vertical = Spacing.sm),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(28.dp)
-                            .clip(CircleShape)
-                            .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(8.dp)
-                                .clip(CircleShape)
-                                .background(MaterialTheme.colorScheme.primary),
-                        )
-                    }
-
-                    Text(
-                        text = page.title,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        modifier = Modifier.weight(1f),
-                    )
-
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Filled.KeyboardArrowLeft,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
-                    )
-                }
-
-                if (index != pages.lastIndex) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(start = 52.dp)
-                            .height(1.dp)
-                            .background(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)),
-                    )
                 }
             }
         }

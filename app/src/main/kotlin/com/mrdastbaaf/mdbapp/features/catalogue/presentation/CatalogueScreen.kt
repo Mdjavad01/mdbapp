@@ -17,16 +17,18 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -38,6 +40,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -45,11 +48,16 @@ import coil.compose.AsyncImage
 import com.mrdastbaaf.mdbapp.R
 import com.mrdastbaaf.mdbapp.core.ui.component.AsyncStateView
 import com.mrdastbaaf.mdbapp.core.ui.component.BrandTopAppBar
+import com.mrdastbaaf.mdbapp.core.ui.component.SnappCard
+import com.mrdastbaaf.mdbapp.core.ui.component.SnappChip
 import com.mrdastbaaf.mdbapp.core.ui.state.UiState
 import com.mrdastbaaf.mdbapp.core.ui.theme.MdbTheme
 import com.mrdastbaaf.mdbapp.core.ui.theme.Spacing
 import com.mrdastbaaf.mdbapp.core.util.PersianFormat
 import com.mrdastbaaf.mdbapp.features.catalogue.domain.model.Course
+
+/** The levels the bridge reports; anything else falls under «همه سطوح». */
+private val LEVELS = listOf("مقدماتی", "متوسط", "پیشرفته")
 
 /**
  * The course list.
@@ -57,12 +65,20 @@ import com.mrdastbaaf.mdbapp.features.catalogue.domain.model.Course
  * A segmented control rather than two chips: the choice is binary and permanent,
  * and a segmented control says "one of these two" without the extra chrome two
  * separate chips carry.
+ *
+ * v1.7.7 — the web's catalogue also has a search box and a level chip row, and
+ * its cards are the same row cards this screen draws (thumbnail, title, meta,
+ * price, chevron). Both clients now show the same three things in the same
+ * order: search, level chips, results.
  */
 @Composable
 fun CatalogueScreen(
     state: CatalogueUiState,
     isOffline: Boolean,
     onModeSelected: (CatalogueMode) -> Unit,
+    onQueryChange: (String) -> Unit,
+    onLevelSelected: (String?) -> Unit,
+    onClearFilters: () -> Unit,
     onRetry: () -> Unit,
     onOpenCourse: (Int) -> Unit,
 ) {
@@ -92,6 +108,13 @@ fun CatalogueScreen(
                 onSelect = onModeSelected,
             )
 
+            SearchAndFilter(
+                query = state.query,
+                level = state.level,
+                onQueryChange = onQueryChange,
+                onLevelSelected = onLevelSelected,
+            )
+
             AsyncStateView(
                 state = state.courses,
                 // Without the weight the Box inside AsyncStateView is measured
@@ -104,24 +127,42 @@ fun CatalogueScreen(
                     CatalogueMode.MINE -> stringResource(R.string.catalogue_empty_mine)
                 },
             ) { courses ->
-                LazyColumn(
-                    modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(
-                        start = Spacing.md,
-                        end = Spacing.md,
-                        top = Spacing.sm,
-                        bottom = Spacing.lg,
-                    ),
-                    verticalArrangement = Arrangement.spacedBy(Spacing.sm),
-                ) {
-                    items(items = courses, key = { it.id }) { course ->
-                        CourseCard(
-                            course = course,
-                            // No product id means the detail route cannot be
-                            // built; better a card that does not respond than a
-                            // tap that lands on a 404.
-                            onClick = course.productId?.let { id -> { onOpenCourse(id) } },
-                        )
+                if (courses.isEmpty()) {
+                    EmptyResult(
+                        mode = state.mode,
+                        filtered = state.query.isNotBlank() || state.level != null,
+                        onClearFilters = onClearFilters,
+                    )
+                } else {
+                    LazyColumn(
+                        modifier = Modifier.fillMaxSize(),
+                        contentPadding = PaddingValues(
+                            start = Spacing.md,
+                            end = Spacing.md,
+                            top = Spacing.sm,
+                            bottom = Spacing.lg,
+                        ),
+                        verticalArrangement = Arrangement.spacedBy(Spacing.sm),
+                    ) {
+                        item(key = "count") {
+                            Text(
+                                text = stringResource(
+                                    R.string.catalogue_results_count,
+                                    PersianFormat.formatNumber(courses.size.toLong()),
+                                ),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        items(items = courses, key = { it.id }) { course ->
+                            CourseCard(
+                                course = course,
+                                // No product id means the detail route cannot be
+                                // built; better a card that does not respond than a
+                                // tap that lands on a 404.
+                                onClick = course.productId?.let { id -> { onOpenCourse(id) } },
+                            )
+                        }
                     }
                 }
             }
@@ -194,20 +235,134 @@ private fun RowScope.Segment(
     }
 }
 
+/** The search box and level chips — the same two controls the web catalogue has. */
 @Composable
-private fun CourseCard(course: Course, onClick: (() -> Unit)?) {
-    Card(
+private fun SearchAndFilter(
+    query: String,
+    level: String?,
+    onQueryChange: (String) -> Unit,
+    onLevelSelected: (String?) -> Unit,
+) {
+    Column(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(enabled = onClick != null) { onClick?.invoke() },
-        shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-        ),
+            .padding(horizontal = Spacing.md),
+        verticalArrangement = Arrangement.spacedBy(Spacing.sm),
+    ) {
+        OutlinedTextField(
+            value = query,
+            onValueChange = onQueryChange,
+            modifier = Modifier.fillMaxWidth(),
+            singleLine = true,
+            shape = RoundedCornerShape(16.dp),
+            placeholder = {
+                Text(
+                    text = stringResource(R.string.catalogue_search_hint),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            },
+            leadingIcon = {
+                Icon(
+                    imageVector = Icons.Filled.Search,
+                    contentDescription = null,
+                )
+            },
+            trailingIcon = if (query.isNotEmpty()) {
+                {
+                    IconButton(onClick = { onQueryChange("") }) {
+                        Icon(
+                            imageVector = Icons.Filled.Close,
+                            contentDescription = stringResource(R.string.catalogue_search_clear),
+                        )
+                    }
+                }
+            } else {
+                null
+            },
+            textStyle = MaterialTheme.typography.bodyMedium,
+        )
+
+        LazyRow(
+            horizontalArrangement = Arrangement.spacedBy(Spacing.xs),
+        ) {
+            item(key = "all") {
+                SnappChip(
+                    text = stringResource(R.string.catalogue_level_all),
+                    selected = level == null,
+                    onClick = { onLevelSelected(null) },
+                )
+            }
+            items(items = LEVELS, key = { it }) { lvl ->
+                SnappChip(
+                    text = lvl,
+                    selected = level == lvl,
+                    onClick = { onLevelSelected(lvl) },
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun EmptyResult(
+    mode: CatalogueMode,
+    filtered: Boolean,
+    onClearFilters: () -> Unit,
+) {
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(Spacing.md),
+        contentAlignment = Alignment.TopCenter,
+    ) {
+        SnappCard(modifier = Modifier.fillMaxWidth()) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(Spacing.lg),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(Spacing.sm),
+            ) {
+                Text(
+                    text = if (filtered) {
+                        stringResource(R.string.catalogue_empty_filter)
+                    } else {
+                        when (mode) {
+                            CatalogueMode.ALL -> stringResource(R.string.catalogue_empty_all)
+                            CatalogueMode.MINE -> stringResource(R.string.catalogue_empty_mine)
+                        }
+                    },
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
+                )
+                if (filtered) {
+                    Text(
+                        text = stringResource(R.string.catalogue_clear_filters),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.primary,
+                        fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(50))
+                            .clickable(onClick = onClearFilters)
+                            .padding(horizontal = Spacing.md, vertical = Spacing.sm),
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun CourseCard(course: Course, onClick: (() -> Unit)?) {
+    SnappCard(
+        modifier = Modifier.fillMaxWidth(),
+        onClick = onClick,
     ) {
         Row(
-            modifier = Modifier.padding(Spacing.sm),
-            horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
+            modifier = Modifier.padding(Spacing.sm + Spacing.xs),
+            horizontalArrangement = Arrangement.spacedBy(Spacing.sm + Spacing.xs),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             CourseThumbnail(course)
@@ -399,6 +554,9 @@ private fun CataloguePreview() {
             ),
             isOffline = false,
             onModeSelected = {},
+            onQueryChange = {},
+            onLevelSelected = {},
+            onClearFilters = {},
             onRetry = {},
             onOpenCourse = {},
         )

@@ -52,6 +52,30 @@ data class HomeConfig(
     val theme: AppTheme? = null,
     /** v1.7.5 — the instructor card, when the panel names one. */
     val instructor: Instructor? = null,
+    /**
+     * v1.7.7 — the panel's guide shortcuts (`menu.guides`), in the order it set.
+     *
+     * The web has listed these in its menu sheet since 1.2.6 (about us, the
+     * membership guide, the FAQ, the plans); the app ignored the field, so its
+     * only standalone pages were the WordPress pages. With this list the app's
+     * menu sheet matches the site's.
+     */
+    val guides: List<AppGuide> = emptyList(),
+    /** v1.7.7 — the `physical_products` section title/subtitle, for the home rail. */
+    val shopTitle: String? = null,
+    val shopSubtitle: String? = null,
+)
+
+/**
+ * A guide shortcut from the panel's menu.
+ *
+ * [key] is the contract: `about-us`, `guide-membership`, `faq` open a bundled
+ * editorial page, and `membership` switches to the plans tab — exactly what the
+ * web's MenuSheet does.
+ */
+data class AppGuide(
+    val key: String,
+    val label: String,
 )
 
 /** The teacher as the panel describes them; [photoUrl] may be absent. */

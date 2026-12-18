@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import com.mrdastbaaf.mdbapp.core.error.Failure
 import com.mrdastbaaf.mdbapp.core.ui.state.UiState
 import com.mrdastbaaf.mdbapp.features.appcontent.domain.model.AppPageContent
+import com.mrdastbaaf.mdbapp.features.appcontent.domain.model.EditorialPages
 import com.mrdastbaaf.mdbapp.features.appcontent.domain.repository.AppContentRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -33,6 +34,21 @@ class PageViewModel @Inject constructor(
     fun load() {
         if (pageId.isBlank()) {
             _state.value = UiState.Error(Failure.NotFound())
+            return
+        }
+
+        // v1.7.7 — the bundled editorial guides (about us, membership guide, FAQ)
+        // open immediately: the web serves these from its own bundle too, so
+        // there is no server page to wait for.
+        EditorialPages.find(pageId)?.let { page ->
+            _state.value = UiState.Success(
+                AppPageContent(
+                    id = page.id,
+                    title = page.title,
+                    body = page.body,
+                    updatedAtJalali = page.updatedAtJalali,
+                ),
+            )
             return
         }
 

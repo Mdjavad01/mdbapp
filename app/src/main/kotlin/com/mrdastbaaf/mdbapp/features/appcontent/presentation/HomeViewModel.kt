@@ -5,12 +5,15 @@ import androidx.lifecycle.viewModelScope
 import com.mrdastbaaf.mdbapp.core.error.Failure
 import com.mrdastbaaf.mdbapp.core.network.ConnectivityObserver
 import com.mrdastbaaf.mdbapp.core.ui.state.UiState
+import com.mrdastbaaf.mdbapp.features.appcontent.domain.model.AppGuide
 import com.mrdastbaaf.mdbapp.features.appcontent.domain.model.AppPage
 import com.mrdastbaaf.mdbapp.features.appcontent.domain.model.Hero
 import com.mrdastbaaf.mdbapp.features.appcontent.domain.model.Instructor
 import com.mrdastbaaf.mdbapp.features.appcontent.domain.repository.AppContentRepository
 import com.mrdastbaaf.mdbapp.features.catalogue.domain.model.Course
 import com.mrdastbaaf.mdbapp.features.catalogue.domain.repository.CatalogueRepository
+import com.mrdastbaaf.mdbapp.features.shop.domain.model.ShopCatalog
+import com.mrdastbaaf.mdbapp.features.shop.domain.repository.ShopRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -29,6 +32,13 @@ data class HomeUiState(
     val pages: List<AppPage>,
     /** v1.7.5 — the panel's instructor card, when it names one. */
     val instructor: Instructor? = null,
+    /** v1.7.7 — guide shortcuts for the menu sheet (same list the web shows). */
+    val guides: List<AppGuide> = emptyList(),
+    /** v1.7.7 — the shop rail on the home page, as the web's `physical_products`. */
+    val shopTitle: String? = null,
+    val shopSubtitle: String? = null,
+    val shopEnabled: Boolean = true,
+    val shop: ShopCatalog? = null,
 )
 
 /**
@@ -43,6 +53,7 @@ data class HomeUiState(
 class HomeViewModel @Inject constructor(
     private val content: AppContentRepository,
     private val catalogue: CatalogueRepository,
+    private val shop: ShopRepository,
     connectivityObserver: ConnectivityObserver,
 ) : ViewModel() {
 
@@ -77,6 +88,9 @@ class HomeViewModel @Inject constructor(
 
             val pages = content.pages().getOrDefault(emptyList())
             val courses = catalogue.getCourses().getOrDefault(emptyList())
+            // v1.7.7 — the shop rail degrades silently: a home without products is
+            // still a working home, and a shop failure must not blank the hero.
+            val shopCatalog = if (config.shopEnabled) shop.catalog().getOrNull() else null
 
             // The panel's curated ids win. When the owner has not curated
             // anything the row falls back to the catalogue order, so the section
@@ -97,6 +111,11 @@ class HomeViewModel @Inject constructor(
                     featured = featured,
                     pages = pages,
                     instructor = config.instructor,
+                    guides = config.guides,
+                    shopTitle = config.shopTitle,
+                    shopSubtitle = config.shopSubtitle,
+                    shopEnabled = config.shopEnabled,
+                    shop = shopCatalog,
                 ),
             )
         }

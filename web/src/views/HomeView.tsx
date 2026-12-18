@@ -28,6 +28,8 @@ import { shopService } from '../services/shopService';
 import { PWAInstallButton } from '../components/common/PWAInstallButton';
 // v1.5.7: آواتار برند شدهٔ مدرس — عکس قابل‌لود از پیشخوان، فال‌بک حرف اول نام
 import { InstructorAvatar } from '../components/common/InstructorAvatar';
+// v1.8.5: ردیف چیپ‌های دسته‌بندی — همان ظاهر اپ (SnappChip)
+import { CategoryChips } from '../components/common/CategoryChips';
 
 interface HomeViewProps {
   onNavigate: (view: string, param?: any) => void;
@@ -77,12 +79,7 @@ export function safeExternalUrl(raw: unknown): string | null {
   }
 }
 
-/** v1.5.0: کلاس چیپ «انتخاب دسته‌بندی» محصولات ویژه — فعال/غیرفعال */
-function shopChipClass(active: boolean): string {
-  return active
-    ? 'shrink-0 px-3.5 py-1.5 rounded-full text-[11px] font-semibold border transition whitespace-nowrap bg-amber-800 border-amber-800 text-white shadow-xs'
-    : 'shrink-0 px-3.5 py-1.5 rounded-full text-[11px] font-semibold border transition whitespace-nowrap bg-white border-stone-200 text-stone-600 hover:border-amber-700 hover:text-amber-900';
-}
+// v1.8.5: shopChipClass حذف شد — چیپ‌ها به CategoryChips (کلاس .snapp-chip) منتقل شدند.
 
 export const HomeView: React.FC<HomeViewProps> = ({
   onNavigate,
@@ -348,7 +345,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
                 </div>
                 <button
                   onClick={() => onNavigate('catalogue')}
-                  className="text-xs font-semibold text-amber-800 hover:text-amber-900 flex items-center gap-1"
+                  className="shrink-0 whitespace-nowrap text-xs font-semibold text-amber-800 hover:text-amber-900 flex items-center gap-1"
                 >
                   مشاهده همه
                   <ArrowLeft className="w-3.5 h-3.5" />
@@ -357,9 +354,9 @@ export const HomeView: React.FC<HomeViewProps> = ({
 
               {isCoursesLoading ? (
                 // BUG-43f: minimal skeleton while the featured courses load
-                <div className="flex gap-3 overflow-x-auto pb-2 [-ms-overflow-style:none] [scrollbar-width:none]">
+                <div className="snapp-rail">
                   {[0, 1, 2].map((i) => (
-                    <div key={i} className="w-[270px] shrink-0 bg-white rounded-2xl border border-stone-200/90 overflow-hidden shadow-xs">
+                    <div key={i} className="snapp-card w-[270px] overflow-hidden">
                       <div className="aspect-video bg-stone-200 animate-pulse" />
                       <div className="p-4 space-y-2">
                         <div className="h-3 w-1/3 bg-stone-200 rounded animate-pulse" />
@@ -379,12 +376,13 @@ export const HomeView: React.FC<HomeViewProps> = ({
                 </div>
               ) : (
                 /* v1.8.4: ریل افقی با اسنپ — مثل LazyRow اپ. قبلاً گرید عمودی بود و
-                   در موبایل باید کل صفحه را اسکرول می‌کردی تا دوره‌ها را ببینی. */
-                <div className="flex gap-3 overflow-x-auto pb-2 snap-x snap-mandatory [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                   در موبایل باید کل صفحه را اسکرول می‌کردی تا دوره‌ها را ببینی.
+                   v1.8.5: کلاس مشترک .snapp-rail + .snapp-card (همان کارت اپ). */
+                <div className="snapp-rail">
                 {featuredCourses.map((course) => (
                   <div
                     key={course.id}
-                    className="w-[270px] shrink-0 snap-start bg-white rounded-2xl border border-stone-200/90 overflow-hidden shadow-xs hover:shadow-md transition flex flex-col group"
+                    className="snapp-card w-[270px] overflow-hidden flex flex-col group"
                   >
                     <div className="relative aspect-video overflow-hidden bg-stone-100">
                       <img
@@ -540,12 +538,9 @@ export const HomeView: React.FC<HomeViewProps> = ({
 
               {isShopLoading ? (
                 // skeleton هم‌سبک بقیهٔ سکشن‌ها
-                <div className="flex gap-3 overflow-hidden">
+                <div className="snapp-rail">
                   {[0, 1, 2, 3].map((i) => (
-                    <div
-                      key={i}
-                      className="w-40 sm:w-48 shrink-0 bg-white rounded-2xl border border-stone-200/90 overflow-hidden shadow-xs"
-                    >
+                    <div key={i} className="snapp-card w-40 sm:w-48 overflow-hidden">
                       <div className="aspect-square bg-stone-200 animate-pulse" />
                       <div className="p-3 space-y-2">
                         <div className="h-3 w-3/4 bg-stone-200 rounded animate-pulse" />
@@ -564,36 +559,28 @@ export const HomeView: React.FC<HomeViewProps> = ({
                 </div>
               ) : (
                 <div>
-                  {/* v1.5.0: «انتخاب دسته‌بندی» — چیپ‌های فیلتر کاروسل */}
+                  {/* v1.5.0: «انتخاب دسته‌بندی» — چیپ‌های فیلتر کاروسل
+                      v1.8.5: با CategoryChips (همان قرص‌های اپ) */}
                   {shopCatNames.length > 0 && (
-                    <div className="flex gap-2 overflow-x-auto pb-2 mb-4 [-ms-overflow-style:none] [scrollbar-width:none]">
-                      <button
-                        type="button"
-                        onClick={() => setSelectedShopCat('all')}
-                        className={shopChipClass(selectedShopCat === 'all')}
-                      >
-                        همه
-                      </button>
-                      {shopCatNames.map((name) => (
-                        <button
-                          key={name}
-                          type="button"
-                          onClick={() => setSelectedShopCat(name)}
-                          className={shopChipClass(selectedShopCat === name)}
-                        >
-                          {name}
-                        </button>
-                      ))}
-                    </div>
+                    <CategoryChips
+                      ariaLabel="انتخاب دسته‌بندی محصولات"
+                      className="mb-4"
+                      items={[
+                        { key: 'all', label: 'همه' },
+                        ...shopCatNames.map((name) => ({ key: name, label: name })),
+                      ]}
+                      selectedKey={selectedShopCat}
+                      onSelect={setSelectedShopCat}
+                    />
                   )}
 
                   {/* کاروسل افقی scroll-snap — فقط محصولات ویژه */}
                   {visibleFeatured.length === 0 ? (
-                    <div className="bg-white rounded-2xl p-6 text-center border border-stone-200 text-stone-500 text-xs">
+                    <div className="snapp-card p-6 text-center text-stone-500 text-xs">
                       محصولی در این دسته‌بندی نیست.
                     </div>
                   ) : (
-                    <div className="flex gap-3 overflow-x-auto pb-2 snap-x snap-mandatory [-ms-overflow-style:none] [scrollbar-width:thin]">
+                    <div className="snapp-rail">
                       {visibleFeatured.map((p) => {
                         // همان گارد امنیتی configData این فایل — فقط http/https/mailto/tel
                         const safeProductUrl = safeExternalUrl(p.url);
@@ -601,7 +588,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
                         return (
                           <div
                             key={p.id}
-                            className="w-40 sm:w-48 shrink-0 snap-start bg-white rounded-2xl border border-stone-200/90 overflow-hidden shadow-xs hover:shadow-md transition flex flex-col"
+                            className="snapp-card w-40 sm:w-48 overflow-hidden flex flex-col"
                           >
                             {safeImageUrl ? (
                               <img

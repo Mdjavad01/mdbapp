@@ -1,17 +1,17 @@
 /**
  * @file views/CatalogueView.tsx
- * @description Course catalogue view with search, category filters, and access status badges
+ * @description Course catalogue view with search, level filters, and access status badges
  */
 
 import React, { useState, useEffect, useRef } from 'react';
-import { Search, Filter, BookOpen, Clock, User, Play, ArrowLeft, Layers, X, AlertTriangle, Sparkles } from 'lucide-react';
+import { Search, BookOpen, Clock, Play, X, AlertTriangle, Sparkles, ChevronLeft } from 'lucide-react';
 import { Course, CourseCategory, UserProfile } from '../types';
 import { courseService } from '../services/courseService';
 import { membershipService } from '../services/membershipService';
 import { isRealApiMode } from '../services/apiClient';
 import { useOnlineRefetch } from '../hooks/useOnlineRefetch';
 // v1.5.7: آواتار برند شدهٔ مدرس — عکس قابل‌لود از پیشخوان، فال‌بک حرف اول نام
-import { InstructorAvatar } from '../components/common/InstructorAvatar';
+import { CategoryChips } from '../components/common/CategoryChips';
 
 interface CatalogueViewProps {
   initialCategory?: CourseCategory | 'all';
@@ -94,7 +94,7 @@ export const CatalogueView: React.FC<CatalogueViewProps> = ({
   useOnlineRefetch(loadError, () => setReloadTick((t) => t + 1));
 
   return (
-    <div className="max-w-5xl mx-auto px-4 py-6 space-y-6 pb-20">
+    <div className="max-w-5xl mx-auto px-4 py-6 space-y-5 pb-20">
       {/* Header */}
       <div className="space-y-1">
         <h1 className="text-xl sm:text-2xl font-black text-amber-950">کاتالوگ دوره‌های آموزشی</h1>
@@ -103,8 +103,8 @@ export const CatalogueView: React.FC<CatalogueViewProps> = ({
         </p>
       </div>
 
-      {/* Filter and Search Bar */}
-      <div className="bg-white p-4 rounded-2xl border border-stone-200/90 shadow-xs space-y-3">
+      {/* Filter and Search Bar — v1.8.5: همان ظاهر «اسنپ‌ساخت» (کارت + قرص‌ها) */}
+      <div className="snapp-card p-4 space-y-3">
         {/* Search Input */}
         <div className="relative">
           <input
@@ -112,12 +112,13 @@ export const CatalogueView: React.FC<CatalogueViewProps> = ({
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             placeholder="جستجو بر اساس نام دوره، تکنیک، یا نام استاد..."
-            className="w-full pl-9 pr-10 py-2.5 bg-stone-50 border border-stone-200 rounded-xl text-xs sm:text-sm text-stone-800 placeholder-stone-400 focus:outline-none focus:ring-2 focus:ring-amber-700/30 focus:border-amber-700 transition"
+            className="w-full min-h-11 pl-9 pr-10 py-2.5 bg-stone-50 border border-stone-200 rounded-2xl text-xs sm:text-sm text-stone-800 placeholder-stone-400 focus:outline-none focus:ring-2 focus:ring-amber-700/30 focus:border-amber-700 transition"
           />
           <Search className="w-4 h-4 text-stone-400 absolute right-3.5 top-3.5" />
           {searchTerm && (
             <button
               onClick={() => setSearchTerm('')}
+              aria-label="پاک کردن جستجو"
               className="absolute left-3 top-3 text-stone-400 hover:text-stone-700"
             >
               <X className="w-4 h-4" />
@@ -125,26 +126,17 @@ export const CatalogueView: React.FC<CatalogueViewProps> = ({
           )}
         </div>
 
-        {/* Category Tabs — v1.2.8 حذف شد (دسته‌بندی‌ها از کاتالوگ برداشته شد) */}
-
-        {/* Level Filter */}
-        <div className="flex items-center gap-2 pt-2 border-t border-stone-100 text-xs">
-          <span className="text-stone-500 font-medium shrink-0">سطح آموزشی:</span>
-          <div className="flex items-center gap-1">
-            {levels.map((lvl) => (
-              <button
-                key={lvl}
-                onClick={() => setSelectedLevel(lvl)}
-                className={`px-2.5 py-1 rounded-lg transition text-[11px] ${
-                  selectedLevel === lvl
-                    ? 'bg-stone-800 text-white font-bold'
-                    : 'text-stone-600 hover:bg-stone-100'
-                }`}
-              >
-                {lvl === 'all' ? 'همه سطوح' : lvl}
-              </button>
-            ))}
-          </div>
+        {/* Level Filter — v1.8.5: CategoryChips (همان چیپ اپ) */}
+        <div className="pt-1 border-t border-stone-100">
+          <CategoryChips
+            ariaLabel="فیلتر سطح آموزشی"
+            items={levels.map((lvl) => ({
+              key: lvl,
+              label: lvl === 'all' ? 'همه سطوح' : lvl,
+            }))}
+            selectedKey={selectedLevel}
+            onSelect={setSelectedLevel}
+          />
         </div>
       </div>
 
@@ -156,7 +148,7 @@ export const CatalogueView: React.FC<CatalogueViewProps> = ({
         </div>
       ) : loadError ? (
         // BUG-42: rejection is no longer an infinite spinner — error card + retry
-        <div className="bg-white rounded-2xl p-12 text-center border border-red-200 text-stone-500 space-y-3">
+        <div className="snapp-card p-12 text-center text-stone-500 space-y-3">
           <AlertTriangle className="w-12 h-12 text-red-400 mx-auto" />
           <h3 className="font-bold text-sm text-stone-800">بارگذاری دوره‌ها با خطا مواجه شد</h3>
           <p className="text-xs text-stone-500">لطفاً اتصال خود را بررسی کنید و دوباره تلاش کنید.</p>
@@ -168,7 +160,7 @@ export const CatalogueView: React.FC<CatalogueViewProps> = ({
           </button>
         </div>
       ) : courses.length === 0 ? (
-        <div className="bg-white rounded-2xl p-12 text-center border border-stone-200 text-stone-500 space-y-3">
+        <div className="snapp-card p-12 text-center text-stone-500 space-y-3">
           <BookOpen className="w-12 h-12 text-stone-300 mx-auto" />
           <h3 className="font-bold text-sm text-stone-800">هیچ دوره‌ای با این مشخصات یافت نشد</h3>
           <p className="text-xs text-stone-500">عبارت جستجو یا فیلتر سطح آموزشی را تغییر دهید.</p>
@@ -190,7 +182,10 @@ export const CatalogueView: React.FC<CatalogueViewProps> = ({
             {courses.length.toLocaleString('fa-IR')} دوره یافت شد
           </p>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+          {/* v1.8.5: کارت ردیفی — دقیقاً همان کارت LazyColumn اپ (تصویر ۱۰۴px
+              راست، عنوان، متا، قیمت و فلش). قبلاً کارت عمودی بزرگ بود و اپ و وب
+              دو ظاهر متفاوت داشتند. */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
           {courses.map((course) => {
             // BUG-41: «دسترسی کامل فعال» previously only checked membership.status —
             // an EXPIRED membership still showed the green badge. The shared
@@ -224,104 +219,80 @@ export const CatalogueView: React.FC<CatalogueViewProps> = ({
                 tabIndex={0}
                 role="link"
                 aria-label={`مشاهده دورهٔ ${course.title}`}
-                className="bg-white rounded-2xl border border-stone-200/90 overflow-hidden shadow-xs hover:shadow-md transition flex flex-col justify-between group cursor-pointer focus-visible:ring-2 focus-visible:ring-amber-600 focus-visible:outline-none"
+                className="snapp-card flex items-center gap-3 p-3 cursor-pointer focus-visible:ring-2 focus-visible:ring-amber-600 focus-visible:outline-none"
               >
-                <div>
-                  <div className="relative aspect-video overflow-hidden bg-stone-100">
-                    <img
-                      src={course.coverImageUrl}
-                      alt={course.title}
-                      className="w-full h-full object-cover group-hover:scale-105 transition duration-500"
-                      loading="lazy"
-                    />
-                    <div className="absolute top-2.5 right-2.5 bg-black/60 backdrop-blur-xs text-white text-[10px] px-2 py-0.5 rounded-md font-medium">
-                      سطح: {course.level}
-                    </div>
-
-                    {/* v1.2.6: نشان پیش‌نمایش رایگان — درس‌های is_free از سرور */}
-                    {hasFreePreview && (
-                      <div className="absolute top-2.5 left-2.5">
-                        <span className="flex items-center gap-1 bg-emerald-700/90 backdrop-blur-xs text-emerald-50 text-[10px] px-2 py-0.5 rounded-md font-bold shadow-xs">
-                          <Sparkles className="w-3 h-3" />
-                          پیش‌نمایش رایگان
-                        </span>
-                      </div>
+                {/* Thumbnail */}
+                <div className="relative w-[104px] h-[104px] shrink-0 rounded-2xl overflow-hidden bg-stone-100">
+                  <img
+                    src={course.coverImageUrl}
+                    alt={course.title}
+                    className="w-full h-full object-cover"
+                    loading="lazy"
+                  />
+                  {/* Entitlement badge */}
+                  <div className="absolute bottom-1.5 right-1.5 left-1.5 flex">
+                    {userHasAccess ? (
+                      <span className="bg-emerald-900/90 backdrop-blur-xs text-emerald-100 text-[9px] px-1.5 py-0.5 rounded-full font-bold shadow-xs truncate">
+                        دسترسی فعال
+                      </span>
+                    ) : hasFreePreview ? (
+                      <span className="flex items-center gap-0.5 bg-emerald-700/90 backdrop-blur-xs text-emerald-50 text-[9px] px-1.5 py-0.5 rounded-full font-bold shadow-xs">
+                        <Sparkles className="w-2.5 h-2.5" />
+                        پیش‌نمایش
+                      </span>
+                    ) : (
+                      <span className="bg-black/60 backdrop-blur-xs text-white text-[9px] px-1.5 py-0.5 rounded-full font-medium shadow-xs truncate">
+                        {course.requiredTier === 'gold'
+                          ? 'اشتراک طلایی'
+                          : course.requiredTier === 'silver'
+                          ? 'اشتراک نقره‌ای'
+                          : 'اشتراک برنزی'}
+                      </span>
                     )}
-
-                    {/* Entitlement badge */}
-                    <div className="absolute bottom-2.5 left-2.5">
-                      {userHasAccess ? (
-                        <span className="bg-emerald-900/90 text-emerald-200 text-[10px] px-2 py-0.5 rounded-md font-bold shadow-xs">
-                          دسترسی کامل فعال
-                        </span>
-                      ) : (
-                        <span className="bg-amber-900/90 text-amber-200 text-[10px] px-2 py-0.5 rounded-md font-semibold shadow-xs">
-                          {course.requiredTier === 'gold'
-                            ? 'نیازمند اشتراک طلایی'
-                            : course.requiredTier === 'silver'
-                            ? 'نیازمند اشتراک نقره‌ای'
-                            : 'نیازمند اشتراک برنزی'}
-                        </span>
-                      )}
-                    </div>
-                  </div>
-
-                  <div className="p-4 space-y-2">
-                    <div className="flex items-center justify-between text-[11px] text-stone-500">
-                      <span className="font-semibold text-amber-800">{course.category}</span>
-                      <div className="flex items-center gap-1 font-mono">
-                        <Clock className="w-3 h-3 text-stone-400" />
-                        <span>{course.totalDurationHours} ساعت آموزش</span>
-                      </div>
-                    </div>
-
-                    <h3 className="font-bold text-sm text-stone-900 leading-snug line-clamp-2">
-                      {course.title}
-                    </h3>
-
-                    <p className="text-xs text-stone-500 line-clamp-2 leading-relaxed">
-                      {course.shortDescription}
-                    </p>
                   </div>
                 </div>
 
-                <div className="p-4 pt-0">
-                  <div className="pt-3 border-t border-stone-100 flex items-center justify-between">
-                    <div className="flex items-center gap-2">
-                      <InstructorAvatar
-                        src={course.instructorAvatar}
-                        name={course.instructorName}
-                        className="w-6 h-6 rounded-full"
-                      />
-                      <span className="text-[11px] text-stone-700 font-medium truncate max-w-[110px]">
-                        {course.instructorName}
-                      </span>
-                    </div>
+                {/* Body */}
+                <div className="min-w-0 flex-1 flex flex-col justify-between py-0.5 self-stretch">
+                  <div>
+                    <h3 className="font-bold text-sm text-stone-900 leading-snug line-clamp-2">
+                      {course.title}
+                    </h3>
+                    <p className="text-[11px] text-stone-500 mt-1 line-clamp-1">
+                      {[course.level, course.category].filter(Boolean).join(' • ')}
+                      {course.totalDurationHours > 0 && (
+                        <span className="inline-flex items-center gap-1 mr-1">
+                          <Clock className="w-3 h-3 text-stone-400" />
+                          {course.totalDurationHours} ساعت
+                        </span>
+                      )}
+                    </p>
+                  </div>
 
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-black text-sm text-amber-900 font-mono">
+                      {course.priceToman === 0
+                        ? 'رایگان'
+                        : `${course.priceToman.toLocaleString('fa-IR')} تومان`}
+                    </span>
                     <div className="flex items-center gap-1.5">
+                      <span className="text-[11px] text-stone-500">
+                        {course.totalLessonsCount.toLocaleString('fa-IR')} جلسه
+                      </span>
                       {hasFreePreview && (
                         <button
                           onClick={(e) => {
                             e.stopPropagation();
                             onOpenLessonPreview(course);
                           }}
-                          className="p-1.5 text-amber-800 hover:bg-amber-50 rounded-lg text-xs font-semibold flex items-center gap-1 transition"
+                          aria-label={`پیش‌نمایش رایگان دورهٔ ${course.title}`}
                           title="مشاهده پیش‌نمایش رایگان"
+                          className="p-1.5 text-amber-800 hover:bg-amber-50 rounded-lg transition"
                         >
                           <Play className="w-3.5 h-3.5 fill-amber-800" />
-                          <span className="hidden sm:inline">پیش‌نمایش</span>
                         </button>
                       )}
-
-                      <button
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          onNavigate('course_detail', { courseId: course.id });
-                        }}
-                        className="bg-amber-800 hover:bg-amber-900 text-white text-xs font-semibold px-3 py-1.5 rounded-xl transition"
-                      >
-                        سرفصل‌ها
-                      </button>
+                      <ChevronLeft className="w-4 h-4 text-stone-400" />
                     </div>
                   </div>
                 </div>

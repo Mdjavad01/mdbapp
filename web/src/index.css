@@ -233,3 +233,114 @@ a.bg-\[var\(--brand-primary\)\] {
 .text-amber-950 {
   color: var(--brand-primary-ink);
 }
+
+/* ---------------------------------------------------------------------------
+   v1.8.5 — «اسنپ‌ساخت»: سه جزء مشترکِ اپ و وب.
+
+   تا این نسخه هر صفحه کارت و چیپ و ریل خودش را داشت: خانه کارت ۲۷۰px و ریل
+   افقی، کاتالوگ کارت عمودی بزرگ، فروشگاه گرید ۴ستونه. نتیجه این بود که وب و
+   اپ «شبیه هم» نبودند. این سه کلاس همان زبان طراحی را به همه می‌دهند و اپ
+   دقیقاً همین سه جزء را با Compose دارد (SnappComponents.kt):
+
+     .snapp-card  کارت سفید، گوشهٔ ۲۰px، خط مویی دور، سایهٔ نرم، فشردن ۰٫۹۸۵
+     .snapp-chip  قرص فیلتر/دسته؛ فعال = رنگ اصلی برند + متن خوانا
+     .snapp-rail  ریل افقی با اسنپ و اسکرول‌بار پنهان (مثل LazyRow اپ)
+
+   رنگ‌ها از همان چهار لنگر پنل می‌آیند، پس تغییر رنگ در پیشخوان این‌ها را هم
+   عوض می‌کند. بدون @layer است تا از utilities پیشی بگیرد.
+   --------------------------------------------------------------------------- */
+:root {
+  --snapp-card-border: #e7e5e4;
+  --snapp-shadow-card: 0 10px 28px -20px rgba(28, 25, 23, 0.32), 0 1px 2px rgba(28, 25, 23, 0.04);
+  --snapp-shadow-card-hover: 0 18px 36px -22px rgba(28, 25, 23, 0.4);
+  --snapp-shadow-chip: 0 8px 18px -10px color-mix(in srgb, var(--brand-primary) 65%, transparent);
+}
+
+.snapp-card {
+  background-color: #ffffff;
+  border: 1px solid var(--snapp-card-border);
+  border-radius: 1.25rem;
+  box-shadow: var(--snapp-shadow-card);
+  transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+}
+
+@media (hover: hover) {
+  .snapp-card:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--snapp-shadow-card-hover);
+    border-color: color-mix(in srgb, var(--brand-accent) 40%, var(--snapp-card-border));
+  }
+}
+
+.snapp-card:active {
+  transform: scale(0.985);
+}
+
+.snapp-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.375rem;
+  flex-shrink: 0;
+  height: 2.5rem;
+  padding: 0 0.9rem;
+  border-radius: 9999px;
+  border: 1px solid var(--snapp-card-border);
+  background-color: #ffffff;
+  color: #57534e;
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+  transition: background-color 0.18s ease, color 0.18s ease, border-color 0.18s ease,
+    box-shadow 0.18s ease, transform 0.18s ease;
+}
+
+.snapp-chip:hover {
+  border-color: color-mix(in srgb, var(--brand-primary) 40%, var(--snapp-card-border));
+  color: var(--brand-primary-text);
+}
+
+.snapp-chip:active {
+  transform: scale(0.96);
+}
+
+.snapp-chip[aria-pressed='true'] {
+  background-color: var(--brand-primary);
+  border-color: var(--brand-primary);
+  color: var(--brand-on-primary);
+  box-shadow: var(--snapp-shadow-chip);
+}
+
+.snapp-chip-count {
+  font-size: 0.625rem;
+  font-weight: 700;
+  padding: 0.1rem 0.35rem;
+  border-radius: 9999px;
+  background-color: rgba(28, 25, 23, 0.07);
+}
+
+.snapp-chip[aria-pressed='true'] .snapp-chip-count {
+  background-color: color-mix(in srgb, var(--brand-on-primary) 22%, transparent);
+}
+
+.snapp-rail {
+  display: flex;
+  gap: 0.75rem;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scroll-padding-inline-start: 0.25rem;
+  padding-bottom: 0.5rem;
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+
+.snapp-rail::-webkit-scrollbar {
+  display: none;
+}
+
+.snapp-rail > * {
+  scroll-snap-align: start;
+  flex-shrink: 0;
+}

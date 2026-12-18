@@ -6,6 +6,7 @@ import com.mrdastbaaf.mdbapp.core.network.safeApiCall
 import com.mrdastbaaf.mdbapp.core.util.HtmlText
 import com.mrdastbaaf.mdbapp.features.appcontent.data.remote.dto.AppPageContentDto
 import com.mrdastbaaf.mdbapp.features.appcontent.data.remote.dto.AppUiDto
+import com.mrdastbaaf.mdbapp.features.appcontent.domain.model.AppGuide
 import com.mrdastbaaf.mdbapp.features.appcontent.domain.model.AppMenuItem
 import com.mrdastbaaf.mdbapp.features.appcontent.domain.model.AppPage
 import com.mrdastbaaf.mdbapp.features.appcontent.domain.model.AppPageContent
@@ -138,6 +139,20 @@ class AppContentRepositoryImpl @Inject constructor(
                     enabled = item.enabled != false,
                 )
             },
+            // v1.7.7 — the panel's guide shortcuts, enabled only, in its order.
+            guides = (menu?.guides ?: emptyList())
+                .filter { it.enabled != false }
+                .sortedBy { it.sortOrder ?: Int.MAX_VALUE }
+                .mapNotNull { item ->
+                    val key = item.key?.trim().orEmpty()
+                    if (key.isEmpty()) return@mapNotNull null
+                    AppGuide(
+                        key = key,
+                        label = HtmlText.strip(item.label).ifEmpty { key },
+                    )
+                },
+            shopTitle = HtmlText.strip(physical?.title).takeIf { it.isNotEmpty() },
+            shopSubtitle = HtmlText.strip(physical?.subtitle).takeIf { it.isNotEmpty() },
             shopEnabled = physical?.enabled != false,
             // v1.7.5: instructor card — dropped entirely when the panel has no
             // name, because a card with an empty title is worse than no card.

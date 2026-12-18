@@ -150,10 +150,18 @@ fun MainScaffold(
                 MainTab.HOME -> HomeRoute(
                     onOpenCourse = onOpenCourse,
                     onOpenPage = onOpenPage,
+                    // v1.7.7 — «پلن‌های اشتراک» in the menu sheet is a shortcut to
+                    // the membership tab, exactly as the web's MenuSheet does;
+                    // the other guide keys open a bundled editorial page.
+                    onOpenGuide = { key ->
+                        if (key == "membership") onOpenPlans() else onOpenPage(key)
+                    },
+                    onOpenProduct = onOpenProduct,
                     // Guarded: a hidden courses tab has nowhere to go, so the
                     // hero's CTA stays put instead of selecting a tab that is
                     // not on screen.
                     onBrowseCourses = { if (MainTab.COURSES in tabs) tab = MainTab.COURSES },
+                    onOpenShop = { if (MainTab.SHOP in tabs) tab = MainTab.SHOP },
                     onOpenPlans = onOpenPlans,
                 )
 
@@ -178,7 +186,10 @@ fun MainScaffold(
 private fun HomeRoute(
     onOpenCourse: (Int) -> Unit,
     onOpenPage: (String) -> Unit,
+    onOpenGuide: (String) -> Unit,
+    onOpenProduct: (Int) -> Unit,
     onBrowseCourses: () -> Unit,
+    onOpenShop: () -> Unit,
     onOpenPlans: () -> Unit,
 ) {
     val viewModel: HomeContentViewModel = hiltViewModel()
@@ -191,7 +202,10 @@ private fun HomeRoute(
         onRetry = viewModel::refresh,
         onOpenCourse = onOpenCourse,
         onOpenPage = onOpenPage,
+        onOpenGuide = onOpenGuide,
+        onOpenProduct = onOpenProduct,
         onBrowseCourses = onBrowseCourses,
+        onOpenShop = onOpenShop,
         onOpenPlans = onOpenPlans,
     )
 }
@@ -206,6 +220,9 @@ private fun CatalogueRoute(onOpenCourse: (Int) -> Unit) {
         state = state,
         isOffline = isOffline,
         onModeSelected = viewModel::selectMode,
+        onQueryChange = viewModel::setQuery,
+        onLevelSelected = viewModel::setLevel,
+        onClearFilters = viewModel::clearFilters,
         onRetry = viewModel::refresh,
         onOpenCourse = onOpenCourse,
     )

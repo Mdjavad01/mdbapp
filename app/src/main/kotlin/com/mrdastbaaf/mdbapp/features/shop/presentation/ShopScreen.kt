@@ -21,11 +21,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -44,6 +40,9 @@ import coil.compose.AsyncImage
 import com.mrdastbaaf.mdbapp.R
 import com.mrdastbaaf.mdbapp.core.ui.component.AsyncStateView
 import com.mrdastbaaf.mdbapp.core.ui.component.BrandTopAppBar
+import com.mrdastbaaf.mdbapp.core.ui.component.SnappCard
+import com.mrdastbaaf.mdbapp.core.ui.component.SnappChip
+import com.mrdastbaaf.mdbapp.core.ui.component.SnappSectionHeader
 import com.mrdastbaaf.mdbapp.core.ui.state.UiState
 import com.mrdastbaaf.mdbapp.core.ui.theme.Spacing
 import com.mrdastbaaf.mdbapp.core.util.PersianFormat
@@ -172,15 +171,12 @@ private fun ShopMenu(
 
 @Composable
 private fun MenuRow(node: ShopNode, onClick: () -> Unit) {
-    Card(
+    // v1.7.7 — the shared card (same as the web's .snapp-card).
+    SnappCard(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = Spacing.md)
-            .clickable(onClick = onClick),
-        shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-        ),
+            .padding(horizontal = Spacing.md),
+        onClick = onClick,
     ) {
         Row(
             modifier = Modifier.padding(
@@ -324,19 +320,10 @@ private fun ChildChips(children: List<ShopNode>, onOpen: (ShopNode) -> Unit) {
         horizontalArrangement = Arrangement.spacedBy(Spacing.xs),
     ) {
         itemsIndexed(items = children) { _, child ->
-            FilterChip(
+            SnappChip(
+                text = "${child.category.name} (${PersianFormat.toPersianDigits(child.count.toString())})",
                 selected = false,
                 onClick = { onOpen(child) },
-                label = {
-                    Text(
-                        text = "${child.category.name} (${PersianFormat.toPersianDigits(child.count.toString())})",
-                        maxLines = 1,
-                    )
-                },
-                shape = RoundedCornerShape(50),
-                colors = FilterChipDefaults.filterChipColors(
-                    labelColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                ),
             )
         }
     }
@@ -369,42 +356,16 @@ private fun MoreRow(isLoading: Boolean, onClick: () -> Unit) {
 
 @Composable
 private fun SectionHeader(text: String) {
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
-        modifier = Modifier.padding(
-            start = Spacing.md,
-            end = Spacing.md,
-            top = Spacing.md,
-            bottom = Spacing.xs,
-        ),
-    ) {
-        Box(
-            modifier = Modifier
-                .size(width = 4.dp, height = 16.dp)
-                .clip(RoundedCornerShape(50))
-                .background(MaterialTheme.colorScheme.primary),
-        )
-        Text(
-            text = text,
-            style = MaterialTheme.typography.titleSmall,
-            color = MaterialTheme.colorScheme.onBackground,
-            fontWeight = FontWeight.SemiBold,
-        )
-    }
+    SnappSectionHeader(title = text)
 }
 
 @Composable
 private fun ProductRow(product: ShopProduct, onClick: () -> Unit) {
-    Card(
+    SnappCard(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = Spacing.md)
-            .clickable(onClick = onClick),
-        shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-        ),
+            .padding(horizontal = Spacing.md),
+        onClick = onClick,
     ) {
         Row(
             modifier = Modifier.padding(Spacing.sm),

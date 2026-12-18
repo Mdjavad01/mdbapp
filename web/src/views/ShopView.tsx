@@ -187,7 +187,7 @@ export const ShopView: React.FC<ShopViewProps> = ({
                 key={node.category.id}
                 type="button"
                 onClick={() => open(node)}
-                className="w-full text-right bg-white rounded-2xl border border-stone-200/90 hover:border-amber-300 hover:shadow-md transition p-4 flex items-center justify-between gap-3"
+                className="snapp-card w-full text-right p-4 flex items-center justify-between gap-3"
               >
                 <div className="min-w-0">
                   <p className="font-bold text-sm text-stone-900 truncate">{node.category.name}</p>
@@ -264,15 +264,15 @@ export const ShopView: React.FC<ShopViewProps> = ({
         </p>
       </div>
 
-      {/* زیردسته‌ها — چیپ */}
+      {/* زیردسته‌ها — چیپ (v1.8.5: .snapp-rail + .snapp-chip مثل اپ) */}
       {current.children.length > 0 && (
-        <div className="flex gap-2 overflow-x-auto pb-1 [-ms-overflow-style:none] [scrollbar-width:none]">
+        <div className="snapp-rail">
           {current.children.map((child) => (
             <button
               key={child.category.id}
               type="button"
               onClick={() => open(child)}
-              className="shrink-0 bg-white border border-stone-200 hover:border-amber-400 text-stone-700 text-[11px] font-medium px-3 py-1.5 rounded-full transition"
+              className="snapp-chip"
             >
               {child.category.name} ({faNum(child.count)})
             </button>
@@ -294,7 +294,7 @@ export const ShopView: React.FC<ShopViewProps> = ({
               {page.products.map((product) => (
                 <div
                   key={product.id}
-                  className="bg-white rounded-2xl border border-stone-200/90 overflow-hidden shadow-xs hover:shadow-md transition flex flex-col"
+                  className="snapp-card overflow-hidden flex flex-col"
                 >
                   {product.imageUrl ? (
                     <img
