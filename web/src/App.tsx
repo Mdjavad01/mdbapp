@@ -309,7 +309,7 @@ export default function App() {
     handleNavigate('home');
   };
 
-  const handleOpenLessonPreview = (course: Course) => {
+  const handleOpenLessonPreview = (course: Course, requestedLesson?: Lesson) => {
     // v1.1.0 Real-API: فهرست دوره‌ها lessons ندارد — برای پخش پیش‌نمایش، جزئیات کامل از سرور گرفته می‌شود.
     if (isRealApiMode && course.sections.length === 0) {
       void courseService
@@ -317,7 +317,8 @@ export default function App() {
         .then((full) => {
           const effectiveCourse = full || course;
           const allLessons = effectiveCourse.sections.flatMap((s) => s.lessons);
-          const firstPreview = allLessons.find((l) => l.isFreePreview) || allLessons[0];
+          // v1.8.8: اگر کاربر روی ردیف یک جلسهٔ مشخص (پیش‌نمایش رایگان) در کاتالوگ زده، همان پخش می‌شود
+          const firstPreview = requestedLesson || allLessons.find((l) => l.isFreePreview) || allLessons[0];
           if (!firstPreview) return;
           setActivePlayerCourse(effectiveCourse);
           setActivePlayerLesson(firstPreview);
@@ -329,9 +330,9 @@ export default function App() {
       return;
     }
 
-    // Find first preview lesson or first lesson
+    // Find the requested lesson, the first preview lesson or the first lesson
     const allLessons = course.sections.flatMap((s) => s.lessons);
-    const firstPreview = allLessons.find((l) => l.isFreePreview) || allLessons[0];
+    const firstPreview = requestedLesson || allLessons.find((l) => l.isFreePreview) || allLessons[0];
     setActivePlayerCourse(course);
     setActivePlayerLesson(firstPreview);
     setIsPlayerOpen(true);
