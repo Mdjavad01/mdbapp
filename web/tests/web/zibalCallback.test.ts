@@ -126,6 +126,67 @@ describe('detectZibalCallback', () => {
     expect(replaceStateMock).toHaveBeenCalledWith(null, '', '/#/');
   });
 
+  it('variant 7 — Zibal puts its params in the real query (before the hash)', () => {
+    // چیدمان new URL + searchParams: trackId/success/status/orderId به query واقعی
+    // می‌روند و fragment دست‌نخورده می‌ماند. پیش از v1.8.7 این حالت «ناقص» دیده
+    // می‌شد و verify هرگز زده نمی‌شد (سفارش پرداخت‌شده pending می‌ماند).
+    stubWindow({
+      pathname: '/',
+      search: '?trackId=123&success=1&status=2&orderId=MD-19983',
+      hash: '#/payment/callback?orderId=ord_x&cb_token=abc',
+    });
+    expect(detectZibalCallback()).toEqual({
+      trackId: '123',
+      success: '1',
+      cbToken: 'abc',
+      orderId: 'ord_x', // شناسهٔ سفارش خودِ ما (داخل fragment) بر پژواک زیبال اولویت دارد
+      source: 'hash',
+    });
+  });
+
+  it('variant 8 — callback route in the hash, trackId only in the real query (snake_case)', () => {
+    stubWindow({
+      pathname: '/',
+      search: '?track_id=555&success=0',
+      hash: '#/payment/callback?orderId=ord_x&cb_token=abc',
+    });
+    expect(detectZibalCallback()).toEqual({
+      trackId: '555',
+      success: '0',
+      cbToken: 'abc',
+      orderId: 'ord_x',
+      source: 'hash',
+    });
+  });
+
+  it('variant 9 — glued "?" inside the fragment still yields a clean cb_token and trackId', () => {
+    stubWindow({
+      pathname: '/',
+      search: '',
+      hash: '#/payment/callback?orderId=ord_x&cb_token=abc?trackId=123&success=1&status=2&orderId=MD-19983',
+    });
+    const detected = detectZibalCallback();
+    expect(detected?.cbToken).toBe('abc');
+    expect(detected?.trackId).toBe('123');
+    expect(detected?.success).toBe('1');
+    expect(detected?.source).toBe('hash');
+  });
+
+  it('variant 10 — params in the real query with no callback route still settle', () => {
+    stubWindow({
+      pathname: '/',
+      search: '?trackId=77&success=1&cb_token=abc',
+      hash: '#/',
+    });
+    expect(detectZibalCallback()).toEqual({
+      trackId: '77',
+      success: '1',
+      cbToken: 'abc',
+      orderId: '',
+      source: 'search',
+    });
+  });
+
   it('returns null when there is no callback in the URL', () => {
     stubWindow({ pathname: '/', search: '', hash: '#/catalogue' });
     expect(detectZibalCallback()).toBeNull();
@@ -141,6 +202,16 @@ describe('clearZibalCallbackParams', () => {
 
   it('hash source — resets the hash to root, keeps pathname/search', () => {
     stubWindow({ pathname: '/', search: '?utm=1', hash: '#/payment/callback?orderId=ord_x&cb_token=abc&trackId=1&success=1' });
+    clearZibalCallbackParams('hash');
+    expect(replaceStateMock).toHaveBeenCalledWith(null, '', '/?utm=1#/');
+  });
+
+  it('hash source — also strips Zibal params that landed in the real query, keeps unrelated ones', () => {
+    stubWindow({
+      pathname: '/',
+      search: '?trackId=123&success=1&status=2&orderId=MD-19983&utm=1',
+      hash: '#/payment/callback?orderId=ord_x&cb_token=abc',
+    });
     clearZibalCallbackParams('hash');
     expect(replaceStateMock).toHaveBeenCalledWith(null, '', '/?utm=1#/');
   });

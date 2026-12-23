@@ -295,6 +295,14 @@ class MrDastbaaf_Memberships_Controller {
         $table_orders = $wpdb->prefix . 'mrdastbaaf_orders';
         $table_transfers = $wpdb->prefix . 'mrdastbaaf_manual_transfers';
 
+        // v1.7.29: سفارش‌های «در انتظار پرداخت» زیبالِ همین کاربر که کال‌بکشان گم
+        // شده — پیش از خواندن فهرست، یک استعلام سبک از زیبال (با دریچهٔ نرخ
+        // updated_at) تا داشبورد وضعیت واقعی را نشان دهد، نه «در انتظار پرداخت»
+        // برای پرداختی که انجام شده است.
+        if (class_exists('MrDastbaaf_Payment_Controller')) {
+            MrDastbaaf_Payment_Controller::reconcile_user_pending_orders($user_id);
+        }
+
         // LEFT JOIN فیش‌ها فقط برای آوردن admin_review_note — شناسهٔ کاربر prepare شده
         $rows = $wpdb->get_results($wpdb->prepare(
             "SELECT o.id, o.order_number, o.item_title, o.amount_toman, o.gateway, o.status,

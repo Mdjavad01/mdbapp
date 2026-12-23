@@ -179,6 +179,33 @@ export const UserDashboardView: React.FC<UserDashboardViewProps> = ({
     loadData();
   }, [loadData]);
 
+  // v1.8.7: سفارش «در انتظار پرداخت» بعد از بازگشت از درگاه ممکن است لحظه‌ای
+  // طول بکشد تا سرور تاییدش کند (کال‌بک گم‌شده → استعلام سرور در /me/orders).
+  // دو بار بی‌صدا وضعیت را تازه می‌کنیم تا پرداختِ انجام‌شده بدون رفرش دستی
+  // «تکمیل شده» شود.
+  const pendingOrdersCount = orders.filter((o) => o.status === 'pending' || o.status === 'verifying').length;
+  useEffect(() => {
+    if (!isRealApiMode || pendingOrdersCount === 0) return;
+    let cancelled = false;
+    const refresh = () => {
+      paymentService
+        .fetchOrders()
+        .then((fresh) => {
+          if (!cancelled) setOrders(fresh);
+        })
+        .catch(() => {
+          /* بهترین تلاش — نوبت بعدی */
+        });
+    };
+    const first = window.setTimeout(refresh, 6000);
+    const second = window.setTimeout(refresh, 15000);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(first);
+      window.clearTimeout(second);
+    };
+  }, [pendingOrdersCount]);
+
   // v1.3.0 — بازگشت اتصال → یک refetch بی‌صدا وقتی آخرین بار خطا خورده بود
   useOnlineRefetch(loadError, loadData);
 

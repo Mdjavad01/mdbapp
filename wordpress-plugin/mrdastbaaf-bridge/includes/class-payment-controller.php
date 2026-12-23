@@ -612,12 +612,14 @@ class MrDastbaaf_Payment_Controller {
         $order = $wpdb->get_row($wpdb->prepare("SELECT * FROM $table_orders WHERE zibal_track_id = %s", $track_id));
 
         if (!$order) {
+            error_log('MrDastbaaf: zibal verify — no order for track_id ' . $track_id);
             return new WP_Error('not_found', 'سفارش متناظر با این شناسه یافت نشد.', array('status' => 404));
         }
 
         // SECURITY FIX (BUG-03a): این اندپوینت عمومی است؛ بدون توکن معتبر کال‌بک،
         // هیچ تغییری در وضعیت سفارش مجاز نیست (نه failed و نه completed).
         if (!$this->validate_callback_token($order->id, $cb_token)) {
+            error_log('MrDastbaaf: zibal verify — invalid cb_token for order ' . $order->id);
             return new WP_Error('forbidden', 'توکن کال‌بک نامعتبر است.', array('status' => 403));
         }
 
@@ -642,6 +644,55 @@ class MrDastbaaf_Payment_Controller {
         }
 
         return rest_ensure_response($result);
+    }
+
+    /**
+     * v1.7.29: ریکنسیلیشن سبک «لحظه‌ای» برای سفارش‌های همان کاربر — از GET /me/orders
+     * صدا زده می‌شود تا داشبورد هرگز سفارشِ پرداخت‌شده را «در انتظار پرداخت» نشان
+     * ندهد، حتی وقتی کال‌بک ریدایرکت گم شده یا WP-Cron دیر رسیده است.
+     *
+     * دریچهٔ نرخ: خودِ ستون updated_at — هر تلاش (موفق یا نه) مهر می‌خورد، پس یک
+     * سفارش حداکثر هر $min_age_seconds یک‌بار با زیبال استعلام می‌شود. سفارش‌های
+     * تازه‌تر دست نمی‌خورند چون کاربر ممکن است هنوز داخل صفحهٔ درگاه باشد و
+     * استعلام زودهنگام از زیبال پاسخ ۲۰۲ («پرداخت‌نشده») بگیرد.
+     *
+     * @param int $user_id         شناسهٔ کاربر
+     * @param int $min_age_seconds حداقل فاصله از آخرین تغییر وضعیت (پیش‌فرض ۴۵ ثانیه)
+     * @param int $limit           حداکثر تعداد استعلام در هر بار (پیش‌فرض ۳)
+     * @return void
+     */
+    public static function reconcile_user_pending_orders($user_id, $min_age_seconds = 45, $limit = 3) {
+        global $wpdb;
+        $user_id = (int) $user_id;
+        if ($user_id <= 0) {
+            return;
+        }
+        $table_orders = $wpdb->prefix . 'mrdastbaaf_orders';
+        $now_ts = current_time('timestamp');
+        $cutoff = date('Y-m-d H:i:s', $now_ts - max(0, (int) $min_age_seconds));
+
+        $orders = $wpdb->get_results($wpdb->prepare(
+            "SELECT * FROM $table_orders
+             WHERE user_id = %d AND gateway = 'zibal' AND status = 'pending'
+               AND zibal_track_id IS NOT NULL AND zibal_track_id != ''
+               AND created_at < %s
+               AND (updated_at IS NULL OR updated_at < %s)
+             ORDER BY created_at ASC
+             LIMIT %d",
+            $user_id, $cutoff, $cutoff, max(1, (int) $limit)
+        ));
+
+        if (empty($orders)) {
+            return;
+        }
+
+        $controller = new self();
+        foreach ($orders as $order) {
+            $result = $controller->verify_zibal_order($order, '1');
+            if (is_wp_error($result) && 'order_processing' === $result->get_error_code()) {
+                continue; // هم‌اکنون در مسیر کال‌بک پردازش می‌شود — دست نمی‌زنیم
+            }
+        }
     }
 
     /**
@@ -699,9 +750,13 @@ class MrDastbaaf_Payment_Controller {
         $track_id = (string) $order->zibal_track_id;
         $now = current_time('mysql');
 
-        // BUG-33a: ادعای اتمیک — فقط از وضعیت pending به verifying (+ مهر updated_at)
+        // BUG-33a: ادعای اتمیک — از pending (یا failed؛ v1.7.29) به verifying (+ مهر updated_at).
+        // v1.7.29: چرا failed هم؟ اگر استعلام زودهنگام (داشبورد/ریکنسیلیشن) پیش از
+        // نشستن پرداخت در زیبال پاسخ ۲۰۲ گرفته باشد، سفارش failed شده است؛ کال‌بکِ
+        // بعدیِ همان تراکنش باید بتواند دوباره ادعا کند. مرجع تصمیم همچنان پاسخ
+        // verify زیبال است، نه وضعیت قبلی ردیف.
         $claimed = $wpdb->query($wpdb->prepare(
-            "UPDATE $table_orders SET status = 'verifying', updated_at = %s WHERE id = %s AND status = 'pending'",
+            "UPDATE $table_orders SET status = 'verifying', updated_at = %s WHERE id = %s AND status IN ('pending', 'failed')",
             $now, $order->id
         ));
         if (!$claimed) {
