@@ -303,6 +303,50 @@ class AuthRepositoryImplTest {
         verify(exactly = 0) { sessionManager.onSignedIn(any()) }
     }
 
+    // ── login با رمز عبور (v1.7.11) ─────────────────────────────────────────
+
+    @Test
+    fun `password login posts trimmed identifier and raw password and stores the session`() = runTest {
+        server.enqueue(
+            jsonResponse(
+                200,
+                """{ "success": true, "token": "77.secret", "user": { "id": "77", "fullName": "Overseas Student", "phoneNumber": "09120000000" } }""",
+            ),
+        )
+
+        val result = repository.loginWithPassword("  +447911123456  ", " p@ss%1 ")
+
+        assertTrue(result.isSuccess)
+        verify(exactly = 1) { sessionManager.onSignedIn("77.secret") }
+        assertEquals("Overseas Student", result.getOrThrow().fullName)
+
+        val request = server.takeRequest()
+        assertEquals("/auth/login", request.path)
+        val body = request.body.readUtf8()
+        // شناسه trim می‌شود؛ رمز عیناً همان‌طور که تایپ شده (با فاصله/کاراکتر خاص) می‌رود.
+        assertTrue(body.contains("\"identifier\":\"+447911123456\""))
+        assertTrue(body.contains("\"password\":\" p@ss%1 \""))
+    }
+
+    @Test
+    fun `password login maps invalid credentials to a validation failure, never an expired session`() = runTest {
+        server.enqueue(
+            jsonResponse(
+                400,
+                """{ "code": "invalid_credentials", "message": "شماره موبایل/ایمیل یا رمز عبور صحیح نیست." }""",
+            ),
+        )
+
+        val result = repository.loginWithPassword("name@example.com", "wrong")
+
+        val failure = result.exceptionOrNull()
+        assertTrue(failure is Failure.Validation)
+        assertEquals("شماره موبایل/ایمیل یا رمز عبور صحیح نیست.", (failure as Failure).userMessage)
+        // رمز غلط هرگز نباید «سشن منقضی» (401) تفسیر شود.
+        assertFalse(failure is Failure.Unauthorized)
+        verify(exactly = 0) { sessionManager.onSignedIn(any()) }
+    }
+
     // ── logout ──────────────────────────────────────────────────────────────
 
     @Test

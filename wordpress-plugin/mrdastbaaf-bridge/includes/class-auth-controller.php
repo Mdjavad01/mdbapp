@@ -9,6 +9,14 @@ if (!defined('ABSPATH')) {
 
 class MrDastbaaf_Auth_Controller {
 
+    /** v1.7.30: سقف تلاش‌های ناموفق ورود با رمز — per-identifier و per-IP در پنجرهٔ ۱۵ دقیقه‌ای. */
+    const LOGIN_MAX_ATTEMPTS = 8;
+    const LOGIN_MAX_ATTEMPTS_PER_IP = 25;
+    const LOGIN_WINDOW_SECONDS = 900;
+
+    /** هش ساختگی معتبر (phpass) برای هم‌زمان‌سازی پاسخ «کاربر ناموجود» با «رمز غلط». */
+    const LOGIN_DUMMY_HASH = '$P$Babcdefgh1234567890123456789012';
+
     public function register_routes() {
         register_rest_route(MRDASTBAAF_API_NAMESPACE, '/auth/request-otp', array(
             'methods' => 'POST',
@@ -19,6 +27,16 @@ class MrDastbaaf_Auth_Controller {
         register_rest_route(MRDASTBAAF_API_NAMESPACE, '/auth/verify-otp', array(
             'methods' => 'POST',
             'callback' => array($this, 'handle_verify_otp'),
+            'permission_callback' => '__return_true',
+        ));
+
+        // v1.7.30: ورود با رمز عبور (شماره موبایل/ایمیل/نام کاربری + رمز حساب سایت).
+        // برای هنرجویان خارج از کشور که شمارهٔ پیامک‌پذیر ایرانی ندارند و رمز
+        // حسابشان را در سایت (ورود با رمز عبور اوتینو) تعیین کرده‌اند. پاسخ دقیقاً
+        // همان verify-otp است (توکن Bearer + پروفایل)؛ OTP مسیر قبلی دست‌نخورده است.
+        register_rest_route(MRDASTBAAF_API_NAMESPACE, '/auth/login', array(
+            'methods' => 'POST',
+            'callback' => array($this, 'handle_password_login'),
             'permission_callback' => '__return_true',
         ));
 
@@ -471,16 +489,183 @@ class MrDastbaaf_Auth_Controller {
         // hash('sha256', secret) را در usermeta نگه می‌دارد (نشت DB ≠ استفاده مجدد
         // از توکن) و مقایسه با hash_equals زمان-ثابت انجام می‌شود. هر ورود regenerate
         // می‌شود و ۳۰ روز اعتبار دارد. شکل پاسخ verify-otp تغییر نکرده است.
-        $secret = wp_generate_password(32, false, false);
-        $api_token = $user->ID . '.' . $secret;
-        update_user_meta($user->ID, 'mrdastbaaf_api_token', hash('sha256', $secret));
-        update_user_meta($user->ID, 'mrdastbaaf_api_token_issued', time());
+        $api_token = self::issue_api_token($user);
 
         return rest_ensure_response(array(
             'success' => true,
             'token' => $api_token,
             'user' => $this->format_user_profile($user),
         ));
+    }
+
+    /**
+     * v1.7.30: صدور توکن Bearer برای کاربر — مشترک بین verify-otp و login با رمز.
+     * هر ورود توکن قبلی را باطل می‌کند (یک توکن فعال per-user) و ۳۰ روز اعتبار دارد.
+     *
+     * @param WP_User $user
+     * @return string توکن «{user_id}.{secret}»
+     */
+    private static function issue_api_token($user) {
+        $secret = wp_generate_password(32, false, false);
+        $api_token = $user->ID . '.' . $secret;
+        update_user_meta($user->ID, 'mrdastbaaf_api_token', hash('sha256', $secret));
+        update_user_meta($user->ID, 'mrdastbaaf_api_token_issued', time());
+        return $api_token;
+    }
+
+    /**
+     * v1.7.30: ورود با رمز عبور — POST /auth/login {identifier, password}
+     *
+     * برای هنرجویان خارج از کشور (شمارهٔ غیرایرانی → OTP بریج ممکن نیست) که رمز
+     * حسابشان را در سایت با «ورود با رمز عبور» اوتینو تعیین کرده‌اند.
+     *
+     * رفتار امنیتی:
+     *  - پیام یکسان برای «کاربر یافت نشد» و «رمز غلط» (عدم افشای وجود حساب)؛
+     *  - محدودیت تلاش ناموفق: ۸ بار در ۱۵ دقیقه برای هر شناسه و ۲۵ بار برای هر IP؛
+     *  - همان گارد نقش verify-otp (فقط subscriber/customer؛ ادمین/شاپ‌منیجر ۴۰۳)؛
+     *  - کد خطا ۴۰۰ (نه ۴۰۱) مثل invalid_otp تا کلاینت آن را «سشن منقضی» نداند؛
+     *  - رمز خام هرگز sanitize نمی‌شود (کاراکترهایی مثل % و < بخشی از رمزند).
+     *
+     * @return WP_REST_Response|WP_Error
+     */
+    public function handle_password_login(WP_REST_Request $request) {
+        $identifier = trim(sanitize_text_field((string) $request->get_param('identifier')));
+        $password = (string) $request->get_param('password');
+
+        if ('' === $identifier || '' === $password) {
+            return new WP_Error('invalid_credentials', 'شماره موبایل/ایمیل و رمز عبور را وارد کنید.', array('status' => 400));
+        }
+
+        $ip = self::get_client_ip();
+        $id_key = 'mrdastbaaf_login_fail_id_' . md5(strtolower($identifier));
+        $ip_key = 'mrdastbaaf_login_fail_ip_' . md5('' !== $ip ? $ip : 'anon');
+
+        if ($this->get_login_attempts($id_key) >= self::LOGIN_MAX_ATTEMPTS
+            || $this->get_login_attempts($ip_key) >= self::LOGIN_MAX_ATTEMPTS_PER_IP) {
+            return new WP_Error('rate_limited', 'تعداد تلاش‌های ناموفق ورود بیش از حد مجاز بود؛ چند دقیقهٔ دیگر دوباره تلاش کنید.', array('status' => 429));
+        }
+
+        $user = self::find_user_for_login($identifier);
+        $valid = false;
+        if ($user) {
+            $valid = wp_check_password($password, (string) $user->user_pass, (int) $user->ID);
+        } else {
+            // زمان‌بندی مشابه برای «کاربر ناموجود» تا وجود حساب از روی تأخیر پاسخ لو نرود.
+            wp_check_password($password, self::LOGIN_DUMMY_HASH);
+        }
+
+        if (!$valid) {
+            $this->incr_login_attempts($id_key);
+            $this->incr_login_attempts($ip_key);
+            return new WP_Error('invalid_credentials', 'شماره موبایل/ایمیل یا رمز عبور صحیح نیست.', array('status' => 400));
+        }
+
+        // گارد نقش — همان سیاست verify-otp (توکن اپ هنرجو فقط برای subscriber/customer).
+        $role_guard = self::guard_student_role($user);
+        if (is_wp_error($role_guard)) {
+            return $role_guard;
+        }
+
+        // ورود موفق شمارندهٔ تلاش‌های ناموفق این شناسه را صفر می‌کند (IP دست‌نخورده).
+        delete_transient($id_key);
+
+        $api_token = self::issue_api_token($user);
+
+        return rest_ensure_response(array(
+            'success' => true,
+            'token' => $api_token,
+            'user' => $this->format_user_profile($user),
+        ));
+    }
+
+    /**
+     * v1.7.30: یافتن کاربر برای ورود با رمز — ترتیب:
+     *  ۱) ایمیل (get_user_by email)؛
+     *  ۲) user_login در همهٔ کاندیدها (خود شناسه + فرم‌های شماره: ۰۹…/۹…/۹۸…/+۹۸…/۰۰۹۸…؛
+     *     برای شمارهٔ خارجی: ارقام و +ارقام)؛
+     *  ۳) billing_phone با IN همهٔ فرم‌ها (حساب‌های ووکامرس/سایت که login شان شماره نیست)؛
+     *  ۴) فال‌بک کامل شمارهٔ ایرانی برای فرم‌های کثیف (فاصله/خط‌تیره/پرانتز).
+     *
+     * @param string $identifier شماره موبایل، ایمیل یا نام کاربری
+     * @return WP_User|false
+     */
+    public static function find_user_for_login($identifier) {
+        $identifier = trim((string) $identifier);
+        if ('' === $identifier) {
+            return false;
+        }
+
+        if (is_email($identifier)) {
+            $by_email = get_user_by('email', $identifier);
+            if ($by_email) {
+                return $by_email;
+            }
+        }
+
+        foreach (self::login_candidate_logins($identifier) as $candidate) {
+            $by_login = get_user_by('login', $candidate);
+            if ($by_login) {
+                return $by_login;
+            }
+        }
+
+        global $wpdb;
+        $variants = self::phone_variants($identifier);
+        if (!empty($variants)) {
+            $placeholders = implode(',', array_fill(0, count($variants), '%s'));
+            $uid = (int) $wpdb->get_var(call_user_func_array(
+                array($wpdb, 'prepare'),
+                array_merge(array(
+                    "SELECT user_id FROM {$wpdb->usermeta} WHERE meta_key = 'billing_phone' AND meta_value IN ({$placeholders}) LIMIT 1"
+                ), $variants)
+            ));
+            if ($uid > 0) {
+                $by_meta = get_user_by('ID', $uid);
+                if ($by_meta) {
+                    return $by_meta;
+                }
+            }
+        }
+
+        // فال‌بک شمارهٔ ایرانی با فرم کثیف — همان مسیر verify-otp
+        $normalized = preg_replace('/^(\+98|0098)/', '0', $identifier);
+        if (preg_match('/^09[0-9]{9}$/', (string) $normalized)) {
+            $full = self::find_user_by_phone_full($normalized);
+            if ($full) {
+                return $full;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * v1.7.30: کاندیداهای user_login برای ورود با رمز — خود شناسه (پاک‌شده) +
+     * همهٔ فرم‌های شماره از phone_variants. تابع خالص (بدون وردپرس) برای تست.
+     *
+     * @param string $identifier
+     * @return string[]
+     */
+    public static function login_candidate_logins($identifier) {
+        $identifier = trim((string) $identifier);
+        if ('' === $identifier) {
+            return array();
+        }
+        $candidates = array($identifier);
+        foreach (self::phone_variants($identifier) as $variant) {
+            $candidates[] = $variant;
+        }
+        return array_values(array_unique($candidates));
+    }
+
+    private function get_login_attempts($key) {
+        return (int) get_transient($key);
+    }
+
+    private function incr_login_attempts($key) {
+        $attempts = ((int) get_transient($key)) + 1;
+        set_transient($key, $attempts, self::LOGIN_WINDOW_SECONDS);
+        return $attempts;
     }
 
     /**

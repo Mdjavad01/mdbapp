@@ -58,6 +58,19 @@ data class VerifyOtpResponse(
     val user: UserProfileDto? = null,
 )
 
+// ── POST /auth/login (v1.7.11 — بریج ۱.۷.۳۰+) ───────────────────────────────
+
+@Serializable
+data class PasswordLoginRequest(
+    /**
+     * شماره موبایل (ایرانی/خارجی)، ایمیل یا نام کاربری — سرور همهٔ فرم‌های شماره
+     * را خودش تطبیق می‌دهد. فقط trim می‌شود؛ هیچ نرمال‌سازی سمت کلاینت لازم نیست.
+     */
+    val identifier: String,
+    /** رمز خام حساب سایت — هرگز sanitize/trim نمی‌شود. */
+    val password: String,
+)
+
 // ── GET /auth/me ────────────────────────────────────────────────────────────
 
 @Serializable

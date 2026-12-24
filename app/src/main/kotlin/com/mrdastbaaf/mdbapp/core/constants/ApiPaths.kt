@@ -19,6 +19,8 @@ object ApiPaths {
     // ── Authentication ──────────────────────────────────────────────────────
     const val AUTH_REQUEST_OTP = "auth/request-otp"
     const val AUTH_VERIFY_OTP = "auth/verify-otp"
+    /** v1.7.11 — ورود با رمز عبور (شماره/ایمیل/نام کاربری + رمز حساب سایت)؛ بریج ۱.۷.۳۰+. */
+    const val AUTH_LOGIN = "auth/login"
     const val AUTH_ME = "auth/me"
     const val AUTH_LOGOUT = "auth/logout"
 

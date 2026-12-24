@@ -36,6 +36,20 @@ interface AuthRepository {
         name: SignupName?,
     ): Result<UserProfile>
 
+    /**
+     * v1.7.11 — ورود با رمز عبور حساب سایت (بریج ۱.۷.۳۰+).
+     *
+     * برای هنرجویان خارج از کشور: [identifier] می‌تواند شماره موبایل (ایرانی یا
+     * خارجی با کد کشور)، ایمیل یا نام کاربری باشد و [password] رمزی است که در
+     * سایت (ورود با رمز عبور) تعیین کرده‌اند. مثل [verifyOtp] توکن Bearer را
+     * ذخیره می‌کند؛ خطای اعتبارنامه ۴۰۰ `invalid_credentials` با پیام فارسی سرور
+     * برمی‌گردد (نه 401).
+     */
+    suspend fun loginWithPassword(
+        identifier: String,
+        password: String,
+    ): Result<UserProfile>
+
     /** Re-reads the profile. Used on cold start and after returning to the foreground. */
     suspend fun fetchProfile(): Result<UserProfile>
 

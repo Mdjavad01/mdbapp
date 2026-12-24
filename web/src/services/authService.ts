@@ -253,6 +253,35 @@ export function findOrRegisterUser(phone: string, fullName?: string): UserProfil
   return newUser;
 }
 
+/**
+ * v1.8.9: تکمیل ورود واقعی (مشترک بین verify-otp و login با رمز) — شکل کاربر
+ * سرور با defaultها کامل می‌شود، توکن در منبع واحد apiClient ذخیره می‌شود،
+ * هویت در رجیستری محلی mirror و پیشرفت سرور fire-and-forget یکپارچه می‌شود.
+ */
+function completeRealLogin(
+  res: { user?: ApiUserProfileShape },
+  token: string
+): { user: UserProfile; token: string } {
+  const user = normalizeApiUser(res.user);
+
+  // همان کلید توکن دمو (mrdastbaaf_auth_token) — منبع واحد apiClient
+  setStoredAuthToken(token);
+  currentUser = user;
+  try {
+    localStorage.setItem(STORAGE_KEY_USER, JSON.stringify(user));
+  } catch (e) {
+    // ignore
+  }
+  // BUG-25: هویت Real هم در رجیستری محلی mirror می‌شود تا پیشرفت/بوکمارک دمو حفظ بماند
+  upsertRegistryUser(user);
+
+  // Hardening (prelive 18-b): یکپارچه‌سازی پیشرفت سرور با سشن — fire-and-forget
+  // (شکست سینک هرگز لاگین را نمی‌شکند؛ progressService داخلی try/catch دارد).
+  void progressService.syncProgressOnLogin();
+
+  return { user, token };
+}
+
 export const authService = {
   /**
    * Send mock OTP to Iranian mobile number
@@ -360,25 +389,7 @@ export const authService = {
         throw new Error('پاسخ ورود از سرور معتبر نیست؛ توکن دریافت نشد. لطفاً دوباره تلاش کنید.');
       }
 
-      // شکل کاربر سرور با defaultها کامل می‌شود (completedLessonIds و ...)
-      const user = normalizeApiUser(res.user);
-
-      // همان کلید توکن دمو (mrdastbaaf_auth_token) — منبع واحد apiClient
-      setStoredAuthToken(token);
-      currentUser = user;
-      try {
-        localStorage.setItem(STORAGE_KEY_USER, JSON.stringify(user));
-      } catch (e) {
-        // ignore
-      }
-      // BUG-25: هویت Real هم در رجیستری محلی mirror می‌شود تا پیشرفت/بوکمارک دمو حفظ بماند
-      upsertRegistryUser(user);
-
-      // Hardening (prelive 18-b): یکپارچه‌سازی پیشرفت سرور با سشن — fire-and-forget
-      // (شکست سینک هرگز لاگین را نمی‌شکند؛ progressService داخلی try/catch دارد).
-      void progressService.syncProgressOnLogin();
-
-      return { user, token };
+      return completeRealLogin(res, token);
     }
 
     // Simulate network delay
@@ -404,6 +415,48 @@ export const authService = {
     }
 
     return { user, token: mockToken };
+  },
+
+  /**
+   * v1.8.9: ورود با رمز عبور — POST /auth/login {identifier, password}
+   *
+   * برای هنرجویان خارج از کشور که شمارهٔ پیامک‌پذیر ایرانی ندارند و رمز حساب
+   * سایتشان را تعیین کرده‌اند. شناسه می‌تواند شماره موبایل (ایرانی/خارجی)، ایمیل
+   * یا نام کاربری باشد؛ سرور خودش همهٔ فرم‌ها را تطبیق می‌دهد. پاسخ دقیقاً همان
+   * verify-otp است ({success, token, user}) و سشن مثل OTP ساخته می‌شود.
+   * در حالت دمو (بدون سرور) رمزی وجود ندارد → خطای روشن.
+   */
+  async loginWithPassword(
+    identifier: string,
+    password: string
+  ): Promise<{ user: UserProfile; token: string }> {
+    const cleanIdentifier = (identifier ?? '').trim();
+    if (cleanIdentifier === '') {
+      throw new Error('شماره موبایل، ایمیل یا نام کاربری را وارد کنید.');
+    }
+    if (!password) {
+      throw new Error('رمز عبور را وارد کنید.');
+    }
+
+    if (!isRealApiMode) {
+      throw new Error('ورود با رمز عبور فقط در حالت اتصال به سرور فعال است.');
+    }
+
+    const res = await apiFetch<{
+      success?: unknown;
+      token?: unknown;
+      user?: ApiUserProfileShape;
+    }>('/auth/login', {
+      method: 'POST',
+      body: { identifier: cleanIdentifier, password },
+    });
+
+    const token = asTrimmedString(res.token);
+    if (!token) {
+      throw new Error('پاسخ ورود از سرور معتبر نیست؛ توکن دریافت نشد. لطفاً دوباره تلاش کنید.');
+    }
+
+    return completeRealLogin(res, token);
   },
 
   /**

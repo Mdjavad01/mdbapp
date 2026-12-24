@@ -79,6 +79,8 @@ fun MdbNavHost(
                 onOtpRequested = { phone, isRegistered, _ ->
                     navController.navigate(Routes.otp(phone, isRegistered))
                 },
+                // v1.7.11: ورود با رمز عبور موفق (نشست در AuthRepository ذخیره شده)
+                onSignedIn = { resetTo(Routes.MAIN) },
             )
         }
 

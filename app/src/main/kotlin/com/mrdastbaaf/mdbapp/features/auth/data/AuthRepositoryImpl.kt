@@ -6,9 +6,11 @@ import com.mrdastbaaf.mdbapp.core.network.safeApiCall
 import com.mrdastbaaf.mdbapp.core.session.SessionManager
 import com.mrdastbaaf.mdbapp.core.util.PersonNameValidator
 import com.mrdastbaaf.mdbapp.features.auth.data.remote.dto.MembershipDto
+import com.mrdastbaaf.mdbapp.features.auth.data.remote.dto.PasswordLoginRequest
 import com.mrdastbaaf.mdbapp.features.auth.data.remote.dto.RequestOtpRequest
 import com.mrdastbaaf.mdbapp.features.auth.data.remote.dto.UserProfileDto
 import com.mrdastbaaf.mdbapp.features.auth.data.remote.dto.VerifyOtpRequest
+import com.mrdastbaaf.mdbapp.features.auth.data.remote.dto.VerifyOtpResponse
 import com.mrdastbaaf.mdbapp.features.auth.domain.model.Membership
 import com.mrdastbaaf.mdbapp.features.auth.domain.model.MembershipStatus
 import com.mrdastbaaf.mdbapp.features.auth.domain.model.MembershipTier
@@ -69,25 +71,46 @@ class AuthRepositoryImpl @Inject constructor(
             )
         }
 
-        return result.mapCatching { dto ->
-            val token = dto.token
-                ?.takeIf { it.isNotBlank() }
-                ?: throw Failure.InvalidResponse("پاسخ سرور بدون توکن ورود بود.")
+        return result.mapCatching { dto -> persistSession(dto) }
+    }
 
-            // Validate the whole payload before persisting anything. If the
-            // profile is missing the call has failed, and storing the token first
-            // would leave the app "signed in" with no identity to show — a state
-            // the UI has no sensible way to render.
-            val profile = dto.user?.toDomain()
-                ?: throw Failure.InvalidResponse("پاسخ سرور بدون اطلاعات کاربر بود.")
-
-            // Persist before returning: a process death between here and the
-            // caller would otherwise lose a session the server already issued.
-            sessionManager.onSignedIn(token)
-            currentUserStore.set(profile)
-
-            profile
+    override suspend fun loginWithPassword(
+        identifier: String,
+        password: String,
+    ): Result<UserProfile> {
+        val result = safeApiCall(json) {
+            api.loginWithPassword(
+                PasswordLoginRequest(
+                    // فقط trim — نرمال‌سازی شماره/ایمیل/نام کاربری کار سرور است.
+                    identifier = identifier.trim(),
+                    // رمز خام: هیچ trim/sanitizeای مجاز نیست (فاصله/کاراکتر خاص بخشی از رمز است).
+                    password = password,
+                ),
+            )
         }
+
+        return result.mapCatching { dto -> persistSession(dto) }
+    }
+
+    /**
+     * v1.7.11: تکمیل ورود (مشترک verify-otp و login با رمز) — اعتبارسنجی کامل پاسخ
+     * پیش از هر نوشتنی، سپس ذخیرهٔ توکن و پروفایل. اگر پروفایل نباشد، ذخیرهٔ توکن
+     * کاربر را «واردشدهٔ بدون هویت» می‌گذاشت؛ پس اول همه‌چیز بررسی می‌شود.
+     */
+    private fun persistSession(dto: VerifyOtpResponse): UserProfile {
+        val token = dto.token
+            ?.takeIf { it.isNotBlank() }
+            ?: throw Failure.InvalidResponse("پاسخ سرور بدون توکن ورود بود.")
+
+        val profile = dto.user?.toDomain()
+            ?: throw Failure.InvalidResponse("پاسخ سرور بدون اطلاعات کاربر بود.")
+
+        // Persist before returning: a process death between here and the
+        // caller would otherwise lose a session the server already issued.
+        sessionManager.onSignedIn(token)
+        currentUserStore.set(profile)
+
+        return profile
     }
 
     override suspend fun fetchProfile(): Result<UserProfile> =

@@ -3,6 +3,7 @@ package com.mrdastbaaf.mdbapp.core.network
 import com.mrdastbaaf.mdbapp.core.constants.ApiPaths
 import com.mrdastbaaf.mdbapp.core.network.dto.VersionDto
 import com.mrdastbaaf.mdbapp.features.auth.data.remote.dto.LogoutResponse
+import com.mrdastbaaf.mdbapp.features.auth.data.remote.dto.PasswordLoginRequest
 import com.mrdastbaaf.mdbapp.features.auth.data.remote.dto.RequestOtpRequest
 import com.mrdastbaaf.mdbapp.features.auth.data.remote.dto.RequestOtpResponse
 import com.mrdastbaaf.mdbapp.features.auth.data.remote.dto.UserProfileDto
@@ -88,6 +89,18 @@ interface MdbApi {
      */
     @POST(ApiPaths.AUTH_VERIFY_OTP)
     suspend fun verifyOtp(@Body body: VerifyOtpRequest): VerifyOtpResponse
+
+    /**
+     * v1.7.11 — ورود با رمز عبور (بریج ۱.۷.۳۰+). Public.
+     *
+     * برای هنرجویان خارج از کشور که شمارهٔ پیامک‌پذیر ایرانی ندارند و رمز حساب
+     * سایتشان را تعیین کرده‌اند. پاسخ دقیقاً همان `VerifyOtpResponse` است
+     * (`{success, token, user}`). رمز/شناسهٔ غلط **400 `invalid_credentials`** است
+     * (نه 401 — تا کلاینت آن را «سشن منقضی» نداند)؛ ۸ تلاش ناموفق در ۱۵ دقیقه
+     * برای هر شناسه → **429 `rate_limited`**؛ نقش ممتاز (ادمین/شاپ‌منیجر) → 403.
+     */
+    @POST(ApiPaths.AUTH_LOGIN)
+    suspend fun loginWithPassword(@Body body: PasswordLoginRequest): VerifyOtpResponse
 
     /** Current profile. Requires the Bearer token. */
     @GET(ApiPaths.AUTH_ME)

@@ -45,6 +45,20 @@
     <string name="auth_phone_hint">۰۹۱۲۳۴۵۶۷۸۹</string>
     <string name="auth_phone_invalid">شماره موبایل وارد شده معتبر نیست.</string>
     <string name="auth_request_code">دریافت کد تأیید</string>
+    <!-- v1.7.11: ورود با رمز عبور (هنرجویان خارج از کشور) -->
+    <string name="auth_method_otp">کد تأیید پیامکی</string>
+    <string name="auth_method_password">ورود با رمز عبور</string>
+    <string name="auth_password_title">ورود با رمز عبور</string>
+    <string name="auth_password_subtitle">با شماره موبایل، ایمیل یا نام کاربری و رمز عبور حساب خود وارد شوید.</string>
+    <string name="auth_identifier_label">شماره موبایل، ایمیل یا نام کاربری</string>
+    <string name="auth_identifier_hint">09123456789 یا name@example.com</string>
+    <string name="auth_password_label">رمز عبور</string>
+    <string name="auth_password_hint">رمز عبور حساب کاربری</string>
+    <string name="auth_password_show">نمایش</string>
+    <string name="auth_password_hide">مخفی</string>
+    <string name="auth_password_submit">ورود به حساب کاربری</string>
+    <string name="auth_password_required">شماره موبایل/ایمیل و رمز عبور را وارد کنید.</string>
+    <string name="auth_password_forgot">رمز عبور را فراموش کرده‌اید؟ آن را از صفحهٔ حساب کاربری سایت (بازیابی رمز) دوباره تعیین کنید.</string>
     <string name="auth_otp_label">کد تأیید</string>
     <string name="auth_otp_hint">کد ۶ رقمی پیامک‌شده</string>
     <string name="auth_otp_sent_to">کد تأیید به شمارهٔ %1$s ارسال شد.</string>

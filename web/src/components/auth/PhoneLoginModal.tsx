@@ -15,7 +15,7 @@
  */
 
 import React, { useState, useEffect, useRef } from 'react';
-import { Smartphone, KeyRound, ShieldAlert, RefreshCw, ArrowRight } from '../icons/Iconsax';
+import { Smartphone, KeyRound, ShieldAlert, RefreshCw, ArrowRight, Lock, Eye, EyeOff } from '../icons/Iconsax';
 import { Modal } from '../common/Modal';
 import { authService } from '../../services/authService';
 import { isRealApiMode } from '../../services/apiClient';
@@ -38,6 +38,12 @@ export const PhoneLoginModal: React.FC<PhoneLoginModalProps> = ({
   onSuccess,
 }) => {
   const [step, setStep] = useState<'phone' | 'otp'>('phone');
+  // v1.8.9: حالت ورود — کد پیامکی (پیش‌فرض) یا رمز عبور (برای هنرجویان خارج از کشور).
+  // دکمهٔ جابه‌جایی فقط در حالت اتصال واقعی نمایش داده می‌شود (دمو رمز ندارد).
+  const [mode, setMode] = useState<'otp' | 'password'>('otp');
+  const [identifier, setIdentifier] = useState('');
+  const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [phone, setPhone] = useState(isRealApiMode ? '' : '09123456789');
   const [otp, setOtp] = useState('');
   const [isLoading, setIsLoading] = useState(false);
@@ -157,6 +163,27 @@ export const PhoneLoginModal: React.FC<PhoneLoginModalProps> = ({
     }
   };
 
+  // v1.8.9: ورود با رمز عبور — شناسه (موبایل/ایمیل/نام کاربری) + رمز حساب سایت.
+  const handlePasswordLogin = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setErrorMessage(null);
+    const cleanIdentifier = identifier.trim();
+    if (cleanIdentifier === '' || password === '') {
+      setErrorMessage('شماره موبایل/ایمیل و رمز عبور را وارد کنید.');
+      return;
+    }
+    setIsLoading(true);
+    try {
+      const { user } = await authService.loginWithPassword(cleanIdentifier, password);
+      onSuccess(user);
+      onClose();
+    } catch (err: any) {
+      setErrorMessage(err.message || 'ورود ناموفق بود؛ دوباره تلاش کنید.');
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
   const handleQuickLogin = async (presetPhone: string) => {
     setPhone(presetPhone);
     setIsLoading(true);
@@ -193,6 +220,10 @@ export const PhoneLoginModal: React.FC<PhoneLoginModalProps> = ({
 
   const resetForm = () => {
     setStep('phone');
+    setMode('otp');
+    setIdentifier('');
+    setPassword('');
+    setShowPassword(false);
     setOtp('');
     setErrorMessage(null);
     setIsRegistered(undefined);
@@ -200,6 +231,8 @@ export const PhoneLoginModal: React.FC<PhoneLoginModalProps> = ({
     setLastName('');
     setNameError(null);
   };
+
+  const isPasswordMode = mode === 'password';
 
   // v1.5.7: سلول‌های نمایشی OTP — خانهٔ فعال (جایی که عدد بعدی می‌نشیند) هایلایت است
   const otpCells = Array.from({ length: OTP_LENGTH }, (_, i) => otp[i] ?? '');
@@ -211,11 +244,19 @@ export const PhoneLoginModal: React.FC<PhoneLoginModalProps> = ({
         resetForm();
         onClose();
       }}
-      title={step === 'phone' ? 'ورود به مستر دستباف' : 'تایید شماره موبایل'}
+      title={
+        isPasswordMode
+          ? 'ورود با رمز عبور'
+          : step === 'phone'
+            ? 'ورود به مستر دستباف'
+            : 'تایید شماره موبایل'
+      }
       subtitle={
-        step === 'phone'
-          ? 'شمارهٔ موبایل خود را وارد کنید تا کد تأیید برایتان پیامک شود.'
-          : 'کد پیامک‌شده را وارد کنید؛ به‌محض کامل شدن، خودکار تأیید می‌شود.'
+        isPasswordMode
+          ? 'با شماره موبایل، ایمیل یا نام کاربری و رمز عبور حساب خود وارد شوید.'
+          : step === 'phone'
+            ? 'شمارهٔ موبایل خود را وارد کنید تا کد تأیید برایتان پیامک شود.'
+            : 'کد پیامک‌شده را وارد کنید؛ به‌محض کامل شدن، خودکار تأیید می‌شود.'
       }
       maxWidth="sm"
       // v1.2.7 (فیکس کارفرما «فرم ورود دیده نمی‌شود»): مودال ورود باید همیشه بالای
@@ -242,7 +283,121 @@ export const PhoneLoginModal: React.FC<PhoneLoginModalProps> = ({
           </div>
         )}
 
-        {step === 'phone' ? (
+        {/* v1.8.9: جابه‌جایی روش ورود — فقط در حالت اتصال واقعی (دمو رمز ندارد) */}
+        {isRealApiMode && (
+          <div className="grid grid-cols-2 gap-1 bg-stone-100 rounded-2xl p-1" role="tablist" aria-label="روش ورود">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={!isPasswordMode}
+              onClick={() => {
+                setMode('otp');
+                setErrorMessage(null);
+              }}
+              className={`flex items-center justify-center gap-1.5 py-2.5 rounded-xl text-xs font-bold transition ${
+                !isPasswordMode ? 'bg-white text-amber-900 shadow-sm' : 'text-stone-500 hover:text-stone-700'
+              }`}
+            >
+              <Smartphone className="w-3.5 h-3.5" />
+              کد تایید پیامکی
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={isPasswordMode}
+              onClick={() => {
+                setMode('password');
+                setErrorMessage(null);
+              }}
+              className={`flex items-center justify-center gap-1.5 py-2.5 rounded-xl text-xs font-bold transition ${
+                isPasswordMode ? 'bg-white text-amber-900 shadow-sm' : 'text-stone-500 hover:text-stone-700'
+              }`}
+            >
+              <Lock className="w-3.5 h-3.5" />
+              ورود با رمز عبور
+            </button>
+          </div>
+        )}
+
+        {isPasswordMode ? (
+          <form onSubmit={handlePasswordLogin} className="space-y-4">
+            <div>
+              <label htmlFor="login-identifier" className="flex items-center gap-1.5 text-xs font-semibold text-stone-700 mb-2">
+                <Smartphone className="w-3.5 h-3.5 text-amber-800" />
+                شماره موبایل، ایمیل یا نام کاربری
+              </label>
+              <input
+                id="login-identifier"
+                type="text"
+                dir="ltr"
+                value={identifier}
+                onChange={(e) => setIdentifier(e.target.value)}
+                placeholder="09123456789 یا name@example.com"
+                inputMode="email"
+                autoComplete="username"
+                autoCapitalize="none"
+                className="w-full px-4 py-3 text-base bg-stone-50 border border-stone-200 rounded-2xl font-mono text-stone-800 focus:outline-none focus:ring-2 focus:ring-amber-700/30 focus:border-amber-700 focus:bg-white transition shadow-inner"
+                required
+              />
+            </div>
+
+            <div>
+              <label htmlFor="login-password" className="flex items-center gap-1.5 text-xs font-semibold text-stone-700 mb-2">
+                <Lock className="w-3.5 h-3.5 text-amber-800" />
+                رمز عبور
+              </label>
+              <div className="relative">
+                <input
+                  id="login-password"
+                  type={showPassword ? 'text' : 'password'}
+                  dir="ltr"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="رمز عبور حساب کاربری"
+                  autoComplete="current-password"
+                  className="w-full pl-4 pr-12 py-3 text-base bg-stone-50 border border-stone-200 rounded-2xl font-mono text-stone-800 focus:outline-none focus:ring-2 focus:ring-amber-700/30 focus:border-amber-700 focus:bg-white transition shadow-inner"
+                  required
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((v) => !v)}
+                  aria-label={showPassword ? 'مخفی کردن رمز عبور' : 'نمایش رمز عبور'}
+                  className="absolute right-2 top-1/2 -translate-y-1/2 p-2 rounded-xl text-stone-500 hover:text-amber-800 hover:bg-amber-50 transition"
+                >
+                  {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                </button>
+              </div>
+            </div>
+
+            <button
+              type="submit"
+              disabled={isLoading}
+              className="w-full bg-gradient-to-l from-amber-800 to-amber-700 hover:from-amber-900 hover:to-amber-800 text-white font-bold py-3.5 rounded-2xl text-sm transition shadow-md active:scale-[0.98] flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              {isLoading ? (
+                <>
+                  <RefreshCw className="w-4 h-4 animate-spin" />
+                  در حال ورود...
+                </>
+              ) : (
+                'ورود به حساب کاربری'
+              )}
+            </button>
+
+            <p className="text-[11px] text-stone-500 leading-relaxed text-center">
+              رمز عبور را فراموش کرده‌اید؟ از{' '}
+              <a
+                href="https://mrdastbaaf.com/my-account/"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-amber-800 font-medium hover:underline"
+              >
+                صفحهٔ حساب کاربری سایت
+              </a>{' '}
+              بازیابی کنید.
+            </p>
+          </form>
+        ) : step === 'phone' ? (
           <form onSubmit={handleSendOtp} className="space-y-4">
             <div>
               <label className="flex items-center gap-1.5 text-xs font-semibold text-stone-700 mb-2">
